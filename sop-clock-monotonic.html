@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOP — CLOCK_MONOTONIC, clock_gettime() i stały FPS (Mini Cheatsheet)</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+      --purple: #bc8cff;
+      --code-bg: #090c10;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      background: rgba(210, 153, 34, 0.16);
+      color: var(--yellow);
+      border: 1px solid rgba(210, 153, 34, 0.4);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(63, 185, 80, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(63, 185, 80, 0.35);
+    }
+
+    .tag.warn {
+      background: rgba(248, 81, 73, 0.14);
+      color: var(--red);
+      border-color: rgba(248, 81, 73, 0.35);
+    }
+
+    .card-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    ul.notes {
+      padding-left: 18px;
+      font-size: 0.86rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    ul.notes strong {
+      color: var(--yellow);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+    }
+
+    td code {
+      color: var(--yellow);
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .code-wrap {
+      position: relative;
+      margin-top: auto;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.45;
+      color: #d2a8ff;
+    }
+
+    code { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>CLOCK_MONOTONIC &amp; clock_gettime() — Mini Ściąga SOP</h1>
+      <p>Pomiar upływu czasu, przeliczanie <code>struct timespec</code> oraz utrzymywanie stałego klatkażu (FPS) w wątkach POSIX.</p>
+    </div>
+    <span class="badge">#include &lt;time.h&gt;</span>
+  </header>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">1. Co to jest i dlaczego CLOCK_MONOTONIC?</span>
+        <span class="tag">Teoria &amp; Zasady</span>
+      </div>
+      <div class="card-body">
+        <ul class="notes">
+          <li><strong>Jak stoper:</strong> <code>CLOCK_MONOTONIC</code> liczy czas od nieokreślonego punktu w przeszłości (zwykle od startu systemu) i płynie wyłącznie jednostajnie do przodu.</li>
+          <li><strong>Odporność na skoki czasu:</strong> Zwykły zegar <code>CLOCK_REALTIME</code> może cofnąć się lub skoczyć po synchronizacji sieciowej (NTP) albo ręcznej zmianie godziny — <code>CLOCK_MONOTONIC</code> nigdy się nie cofa.</li>
+          <li><strong>Struktura struct timespec:</strong> Przechowuje czas jako dwie liczby całkowite: sekundy (<code>tv_sec</code>) i nanosekundy (<code>tv_nsec</code> z zakresu <code>0 .. 999 999 999</code>).</li>
+          <li><strong>Przeliczniki:</strong> <code>1 s = 1000 ms = 1 000 000 000 ns (10^9)</code>, czyli <code>1 ms = 1 000 000L ns</code>.</li>
+        </ul>
+        <table>
+          <thead>
+            <tr><th style="width:36%">Zegar / Stała</th><th>Zastosowanie</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>CLOCK_MONOTONIC</code></td><td>Mierzenie czasu trwania operacji, interwałów, timeoutów i stałego FPS.</td></tr>
+            <tr><td><code>CLOCK_REALTIME</code></td><td>Tylko aktualna data/godzina ścienna (nie do pomiaru różnic czasu!).</td></tr>
+            <tr><td><code>33333333L</code></td><td>Okres 1 klatki dla 30 FPS w nanosekundach (<code>10^9 / 30</code>).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">2. Tworzenie timespec i pomiar czasu (start -&gt; end)</span>
+        <span class="tag">Podstawy</span>
+      </div>
+      <div class="card-body">
+        <div class="code-wrap">
+          <button class="copy-btn">Kopiuj kod</button>
+          <pre><code>#define _POSIX_C_SOURCE 200809L
+#include &lt;time.h&gt;
+#include &lt;stdio.h&gt;
+
+// Helper: czas w milisekundach jako struct timespec
+struct timespec ms_to_timespec(int ms) {
+    struct timespec ts = {
+        .tv_sec = ms / 1000,
+        .tv_nsec = (long)(ms % 1000) * 1000000L
+    };
+    return ts;
+}
+
+// Helper: różnica (end - start) w nanosekundach
+long diff_ns(const struct timespec *start, const struct timespec *end) {
+    return (end-&gt;tv_sec - start-&gt;tv_sec) * 1000000000L
+         + (end-&gt;tv_nsec - start-&gt;tv_nsec);
+}
+
+void measure_demo(void) {
+    struct timespec t1, t2;
+    clock_gettime(CLOCK_MONOTONIC, &amp;t1);
+
+    struct timespec nap = ms_to_timespec(150);
+    nanosleep(&amp;nap, NULL);
+
+    clock_gettime(CLOCK_MONOTONIC, &amp;t2);
+    printf("Operacja trwala: %.3f ms\n", diff_ns(&amp;t1, &amp;t2) / 1e6);
+}</code></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">3. Wzorzec laboratoryjny: Stały interwał / 30 FPS (odejmowanie czasu pracy)</span>
+      <span class="tag warn">Wzorzec SOP (Video Player / Pętla ticków)</span>
+    </div>
+    <div class="card-body">
+      <ul class="notes">
+        <li><strong>Problem:</strong> Jeśli klatka ma się pojawiać co <code>33.33 ms</code> (30 FPS), a samo jej przetworzenie/wypisanie zajmuje <code>10 ms</code>, to zwykłe <code>usleep(33333)</code> dałoby opóźnienie <code>43.33 ms</code> (~23 FPS).</li>
+        <li><strong>Rozwiązanie:</strong> Zapisujesz <code>last_ts</code> przed pętlą. Po wykonaniu pracy sprawdzasz <code>elapsed = now - last_ts</code> i dosypiasz przez <code>nanosleep()</code> wyłącznie brakującą resztę <code>target_ns - elapsed</code>.</li>
+      </ul>
+      <div class="code-wrap">
+        <button class="copy-btn">Kopiuj kod</button>
+        <pre><code>void pace_fps_sleep(struct timespec *last_ts, long target_ns) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &amp;now);
+
+    long elapsed_ns = (now.tv_sec - last_ts-&gt;tv_sec) * 1000000000L
+                    + (now.tv_nsec - last_ts-&gt;tv_nsec);
+
+    if (elapsed_ns &lt; target_ns) {
+        long rem_ns = target_ns - elapsed_ns;
+        struct timespec req = {
+            .tv_sec = rem_ns / 1000000000L,
+            .tv_nsec = rem_ns % 1000000000L
+        };
+        nanosleep(&amp;req, NULL);
+        clock_gettime(CLOCK_MONOTONIC, last_ts); // aktualizujemy znacznik po dosypianiu
+    } else {
+        *last_ts = now; // praca trwała dłużej niż budżet klatki -> nie dosypiamy
+    }
+}
+
+// Pełne użycie w wątku wyświetlającym (30 FPS):
+void *display_worker(void *arg) {
+    (void)arg;
+    const long FRAME_30_FPS_NS = 33333333L; // 10^9 / 30 ns
+    struct timespec last_ts;
+    clock_gettime(CLOCK_MONOTONIC, &amp;last_ts);
+
+    for (int frame = 0; frame &lt; 60; frame++) {
+        // 1. Tutaj wykonuje się właściwa praca (np. render / wypisanie stanu)
+        // 2. Dosypiamy tylko tyle, żeby pełny obrót pętli trwał dokładnie 33.33 ms:
+        pace_fps_sleep(&amp;last_ts, FRAME_30_FPS_NS);
+    }
+    return NULL;
+}</code></pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll(".copy-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const code = btn.nextElementSibling.innerText;
+    navigator.clipboard.writeText(code);
+    const prev = btn.textContent;
+    btn.textContent = "Skopiowano!";
+    setTimeout(() => (btn.textContent = prev), 1200);
+  });
+});
+</script>
+</body>
+</html>
