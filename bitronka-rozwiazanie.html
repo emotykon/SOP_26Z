@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOP L3 — Bitronka: Pełne Rozwiązanie (Etapy 1–4)</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+      --purple: #bc8cff;
+      --code-bg: #090c10;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(63, 185, 80, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(63, 185, 80, 0.35);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .badge.warn {
+      background: rgba(210, 153, 34, 0.16);
+      color: var(--yellow);
+      border-color: rgba(210, 153, 34, 0.4);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .mini-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+    }
+
+    .mini-card.green { border-left-color: var(--green); }
+    .mini-card.yellow { border-left-color: var(--yellow); }
+    .mini-card.red { border-left-color: var(--red); }
+
+    .mini-card strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .mini-card.green strong { color: var(--green); }
+    .mini-card.yellow strong { color: var(--yellow); }
+    .mini-card.red strong { color: var(--red); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-family: var(--font-mono);
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .code-wrap {
+      position: relative;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: #d2a8ff;
+    }
+
+    code { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Bitronka — Kompletne Rozwiązanie (Etapy 1–4)</h1>
+      <p>Bez zmiennych globalnych • Tablica muteksów • <code>sigwait()</code> (SIGINT, SIGALRM, SIGUSR1, SIGUSR2) • <code>pthread_cleanup_push/pop</code></p>
+    </div>
+    <div class="badges">
+      <span class="badge">-std=c17 -Wall -Wextra</span>
+      <span class="badge warn">-fsanitize=thread OK</span>
+    </div>
+  </header>
+
+  <section class="summary-grid">
+    <div class="mini-card">
+      <strong>Etap 1 &amp; 2 — Wątki i zamiana półek</strong>
+      <code>M</code> wątków startuje, wypisuje meldunek i losuje dwie różne półki (<code>0..N-1</code>). Po śnie <code>100 ms</code> blokuje je rosnąco (<code>first &lt; second</code>) i jeśli <code>shelves[first] &gt; shelves[second]</code>, zamienia je ze snem <code>50 ms</code>.
+    </div>
+    <div class="mini-card green">
+      <strong>Etap 3 — Pętla ciągła + SIGINT</strong>
+      Pracownicy działają w pętli <code>while (1)</code> aż do ustawienia współdzielonej flagi <code>quit = 1</code> przez dedykowany wątek sygnałowy odbierający <code>SIGINT</code> przez <code>sigwait()</code>.
+    </div>
+    <div class="mini-card yellow">
+      <strong>Etap 4a — SIGALRM &amp; SIGUSR1</strong>
+      Wątek sygnałowy ustawia <code>alarm(1)</code>. Po <code>SIGALRM</code> blokuje wszystkie <code>N</code> muteksów (<code>0..N-1</code>), wypisuje stan półek i wznawia <code>alarm(1)</code>. Po <code>SIGUSR1</code> blokuje <code>N</code> muteksów i tasuje tablicę.
+    </div>
+    <div class="mini-card red">
+      <strong>Etap 4b — SIGUSR2 &amp; Cleanup</strong>
+      <code>SIGUSR2</code> wywołuje <code>pthread_cancel()</code> na losowym żywym pracowniku. Para <code>pthread_cleanup_push/pop(1)</code> odblokowuje oba muteksy półek, jeśli anulowanie trafi w <code>nanosleep(50 ms)</code>.
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">Kompilacja i testowanie sygnałów w terminalu</span>
+    </div>
+    <div class="card-body">
+      <div class="code-wrap">
+        <button class="copy-btn">Kopiuj komendy</button>
+        <pre><code># 1. Kompilacja z wykrywaniem wyścigów danych (TSan) i uruchomienie dla N=12 półek, M=4 pracowników:
+gcc -std=c17 -Wall -Wextra -pthread -g -fsanitize=thread bitronka.c -o bitronka &amp;&amp; ./bitronka 12 4
+
+# 2. Kompilacja z wykrywaniem wycieków pamięci (ASan):
+gcc -std=c17 -Wall -Wextra -pthread -g -fsanitize=address,undefined bitronka.c -o bitronka &amp;&amp; ./bitronka 12 4
+
+# 3. Wysyłanie sygnałów z drugiego okna terminala:
+kill -USR1 $(pidof bitronka)   # przetasowanie półek
+kill -USR2 $(pidof bitronka)   # anulowanie 1 losowego pracownika (po M razach program sam się kończy)
+kill -INT  $(pidof bitronka)   # bezpieczne zamknięcie wszystkich wątków przez flagę quit</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">bitronka.c — Pełny kod (Etapy 1–4)</span>
+    </div>
+    <div class="card-body">
+      <div class="code-wrap">
+        <button class="copy-btn">Kopiuj cały kod C</button>
+        <pre><code>#define _POSIX_C_SOURCE 200809L
+
+#include &lt;errno.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;signal.h&gt;
+#include &lt;stdbool.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;time.h&gt;
+#include &lt;unistd.h&gt;
+
+#define ERR(source) (perror(source), fprintf(stderr, "%s:%d\n", __FILE__, __LINE__), exit(EXIT_FAILURE))
+
+#define HANDLE_ERR(func)                                                                       \
+    do {                                                                                       \
+        int __err = (func);                                                                    \
+        if (__err != 0) {                                                                      \
+            fprintf(stderr, "%s: %s (%s:%d)\n", #func, strerror(__err), __FILE__, __LINE__);  \
+            exit(EXIT_FAILURE);                                                                \
+        }                                                                                      \
+    } while (0)
+
+typedef struct {
+    int *shelves;
+    int N;
+    int M;
+    pthread_mutex_t *tab_mtx;
+    int quit;
+    pthread_mutex_t mtx_sig;
+    sigset_t *mask;
+    pthread_t *worker_tids;
+    bool *worker_alive;
+    unsigned int sig_seed;
+} shared_shop_t;
+
+typedef struct {
+    pthread_t tid;
+    int id;
+    unsigned int seed;
+    shared_shop_t *shop;
+} worker_t;
+
+static void msleep(int ms) {
+    struct timespec ts = {
+        .tv_sec = ms / 1000,
+        .tv_nsec = (long)(ms % 1000) * 1000000L
+    };
+    nanosleep(&amp;ts, NULL);
+}
+
+static void cleanup_unlock_mutex(void *raw_mtx) {
+    pthread_mutex_unlock((pthread_mutex_t *)raw_mtx);
+}
+
+static void lock_all_shelves(shared_shop_t *shop) {
+    for (int i = 0; i &lt; shop-&gt;N; i++) {
+        pthread_mutex_lock(&amp;shop-&gt;tab_mtx[i]);
+    }
+}
+
+static void unlock_all_shelves(shared_shop_t *shop) {
+    for (int i = shop-&gt;N - 1; i &gt;= 0; i--) {
+        pthread_mutex_unlock(&amp;shop-&gt;tab_mtx[i]);
+    }
+}
+
+static void shuffle_shelves(int *shelves, int n, unsigned int *seed) {
+    for (int i = n - 1; i &gt; 0; i--) {
+        int j = rand_r(seed) % (i + 1);
+        int tmp = shelves[i];
+        shelves[i] = shelves[j];
+        shelves[j] = tmp;
+    }
+}
+
+static void print_shelves(const shared_shop_t *shop) {
+    printf("[Shelves]: ");
+    for (int i = 0; i &lt; shop-&gt;N; i++) {
+        printf("%d%s", shop-&gt;shelves[i], (i + 1 &lt; shop-&gt;N) ? " " : "");
+    }
+    printf("\n");
+}
+
+static void *sig_listener(void *raw_arg) {
+    shared_shop_t *shop = (shared_shop_t *)raw_arg;
+    int signo = 0;
+
+    alarm(1); // Pierwszy alarm za 1 sekundę
+
+    while (1) {
+        HANDLE_ERR(sigwait(shop-&gt;mask, &amp;signo));
+
+        if (signo == SIGINT) {
+            alarm(0);
+            pthread_mutex_lock(&amp;shop-&gt;mtx_sig);
+            shop-&gt;quit = 1;
+            pthread_mutex_unlock(&amp;shop-&gt;mtx_sig);
+            break;
+        } else if (signo == SIGALRM) {
+            lock_all_shelves(shop);
+            print_shelves(shop);
+            unlock_all_shelves(shop);
+            alarm(1);
+        } else if (signo == SIGUSR1) {
+            lock_all_shelves(shop);
+            shuffle_shelves(shop-&gt;shelves, shop-&gt;N, &amp;shop-&gt;sig_seed);
+            unlock_all_shelves(shop);
+            printf("[SIGUSR1] Shuffled shelves!\n");
+        } else if (signo == SIGUSR2) {
+            int alive_idx[16];
+            int alive_cnt = 0;
+            for (int i = 0; i &lt; shop-&gt;M; i++) {
+                if (shop-&gt;worker_alive[i]) {
+                    alive_idx[alive_cnt++] = i;
+                }
+            }
+
+            if (alive_cnt &gt; 0) {
+                int target = alive_idx[rand_r(&amp;shop-&gt;sig_seed) % alive_cnt];
+                pthread_cancel(shop-&gt;worker_tids[target]);
+                HANDLE_ERR(pthread_join(shop-&gt;worker_tids[target], NULL));
+                shop-&gt;worker_alive[target] = false;
+                alive_cnt--;
+                printf("[SIGUSR2] Canceled worker %d (remaining: %d)\n", target + 1, alive_cnt);
+            }
+
+            if (alive_cnt == 0) {
+                alarm(0);
+                break;
+            }
+        }
+    }
+    return NULL;
+}
+
+static void *worker_func(void *raw_arg) {
+    worker_t *arg = (worker_t *)raw_arg;
+    shared_shop_t *shop = arg-&gt;shop;
+
+    printf("Worker %d: Reporting for the night shift!\n", arg-&gt;id);
+
+    while (1) {
+        pthread_mutex_lock(&amp;shop-&gt;mtx_sig);
+        bool stop = (shop-&gt;quit != 0);
+        pthread_mutex_unlock(&amp;shop-&gt;mtx_sig);
+        if (stop) {
+            break;
+        }
+
+        // Losowanie dwóch RÓŻNYCH indeksów z przedziału [0, N - 1]
+        int first = rand_r(&amp;arg-&gt;seed) % shop-&gt;N;
+        int second = rand_r(&amp;arg-&gt;seed) % (shop-&gt;N - 1);
+        if (second &gt;= first) {
+            second++;
+        }
+
+        msleep(100);
+
+        // Stała rosnąca kolejność blokowania muteksów (brak zakleszczeń)
+        if (first &gt; second) {
+            int tmp = first;
+            first = second;
+            second = tmp;
+        }
+
+        pthread_mutex_lock(&amp;shop-&gt;tab_mtx[first]);
+        pthread_cleanup_push(cleanup_unlock_mutex, &amp;shop-&gt;tab_mtx[first]);
+
+        pthread_mutex_lock(&amp;shop-&gt;tab_mtx[second]);
+        pthread_cleanup_push(cleanup_unlock_mutex, &amp;shop-&gt;tab_mtx[second]);
+
+        if (shop-&gt;shelves[first] &gt; shop-&gt;shelves[second]) {
+            int tmp = shop-&gt;shelves[first];
+            shop-&gt;shelves[first] = shop-&gt;shelves[second];
+            shop-&gt;shelves[second] = tmp;
+            msleep(50); // Punkt anulowania — cleanup_pop zwolni muteksy przy SIGUSR2
+        }
+
+        pthread_cleanup_pop(1); // Odblokowuje tab_mtx[second]
+        pthread_cleanup_pop(1); // Odblokowuje tab_mtx[first]
+    }
+    return NULL;
+}
+
+int main(int argc, char *argv[]) {
+    if (argc != 3) {
+        fprintf(stderr, "USAGE: %s &lt;N: 8..256&gt; &lt;M: 1..16&gt;\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    int N = atoi(argv[1]);
+    int M = atoi(argv[2]);
+    if (N &lt; 8 || N &gt; 256 || M &lt; 1 || M &gt; 16) {
+        fprintf(stderr, "Invalid arguments: expected 8 &lt;= N &lt;= 256 and 1 &lt;= M &lt;= 16\n");
+        return EXIT_FAILURE;
+    }
+
+    srand((unsigned int)time(NULL));
+
+    // Blokujemy sygnały PRZED utworzeniem jakichkolwiek wątków
+    sigset_t mask;
+    sigemptyset(&amp;mask);
+    sigaddset(&amp;mask, SIGINT);
+    sigaddset(&amp;mask, SIGALRM);
+    sigaddset(&amp;mask, SIGUSR1);
+    sigaddset(&amp;mask, SIGUSR2);
+    HANDLE_ERR(pthread_sigmask(SIG_BLOCK, &amp;mask, NULL));
+
+    worker_t *workers = malloc((size_t)M * sizeof(worker_t));
+    int *shelves = malloc((size_t)N * sizeof(int));
+    pthread_mutex_t *tab_mtx = malloc((size_t)N * sizeof(pthread_mutex_t));
+    pthread_t *worker_tids = malloc((size_t)M * sizeof(pthread_t));
+    bool *worker_alive = malloc((size_t)M * sizeof(bool));
+    if (!workers || !shelves || !tab_mtx || !worker_tids || !worker_alive) {
+        ERR("malloc");
+    }
+
+    for (int i = 0; i &lt; N; i++) {
+        shelves[i] = i + 1;
+        HANDLE_ERR(pthread_mutex_init(&amp;tab_mtx[i], NULL));
+    }
+
+    unsigned int init_seed = (unsigned int)rand();
+    shuffle_shelves(shelves, N, &amp;init_seed);
+
+    shared_shop_t shop = {
+        .shelves = shelves,
+        .N = N,
+        .M = M,
+        .tab_mtx = tab_mtx,
+        .quit = 0,
+        .mtx_sig = PTHREAD_MUTEX_INITIALIZER,
+        .mask = &amp;mask,
+        .worker_tids = worker_tids,
+        .worker_alive = worker_alive,
+        .sig_seed = (unsigned int)rand()
+    };
+
+    for (int i = 0; i &lt; M; i++) {
+        workers[i].id = i + 1;
+        workers[i].seed = (unsigned int)rand();
+        workers[i].shop = &amp;shop;
+        worker_alive[i] = true;
+        HANDLE_ERR(pthread_create(&amp;workers[i].tid, NULL, worker_func, &amp;workers[i]));
+        worker_tids[i] = workers[i].tid;
+    }
+
+    pthread_t sig_tid;
+    HANDLE_ERR(pthread_create(&amp;sig_tid, NULL, sig_listener, &amp;shop));
+
+    // Czekamy na wątek sygnałowy (kończy się po SIGINT lub po anulowaniu wszystkich M pracowników)
+    HANDLE_ERR(pthread_join(sig_tid, NULL));
+
+    // Dołączamy pozostałych aktywnych pracowników (jeśli zakończono przez SIGINT)
+    for (int i = 0; i &lt; M; i++) {
+        if (worker_alive[i]) {
+            HANDLE_ERR(pthread_join(workers[i].tid, NULL));
+        }
+    }
+
+    printf("Final state:\n");
+    print_shelves(&amp;shop);
+
+    for (int i = 0; i &lt; N; i++) {
+        HANDLE_ERR(pthread_mutex_destroy(&amp;tab_mtx[i]));
+    }
+    HANDLE_ERR(pthread_mutex_destroy(&amp;shop.mtx_sig));
+
+    free(worker_alive);
+    free(worker_tids);
+    free(tab_mtx);
+    free(shelves);
+    free(workers);
+    return EXIT_SUCCESS;
+}</code></pre>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll(".copy-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const code = btn.nextElementSibling.innerText;
+    navigator.clipboard.writeText(code);
+    const prev = btn.textContent;
+    btn.textContent = "Skopiowano!";
+    setTimeout(() => (btn.textContent = prev), 1200);
+  });
+});
+</script>
+</body>
+</html>
