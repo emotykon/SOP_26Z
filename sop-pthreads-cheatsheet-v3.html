@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOP L3 — Kompendium v3: 5 Filarów, Struktury, Klocki, Szablony & Dokumentacja POSIX Threads</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+      --purple: #bc8cff;
+      --code-bg: #090c10;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      padding-bottom: 60px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13, 17, 23, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+    }
+
+    .header-inner {
+      max-width: 1540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+
+    .badge-header {
+      background: rgba(88, 166, 255, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .tab-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover { color: var(--text); border-color: var(--muted); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0d1117;
+      border-color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-wrap { flex: 1 1 320px; max-width: 480px; }
+
+    .search-wrap input {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .search-wrap input:focus { border-color: var(--accent); }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .filter-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .filter-btn:hover { color: var(--text); border-color: var(--muted); }
+    .filter-btn.active {
+      background: rgba(88, 166, 255, 0.16);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    main { max-width: 1540px; margin: 22px auto; padding: 0 24px; }
+
+    .quick-rules {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--yellow);
+      border-radius: 8px;
+      padding: 13px 18px;
+      margin-bottom: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 12px;
+      font-size: 0.83rem;
+    }
+
+    .quick-rules div strong {
+      color: var(--yellow);
+      font-family: var(--font-mono);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(560px, 1fr));
+      gap: 16px;
+    }
+
+    .grid.wide-view {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .card-title {
+      font-family: var(--font-mono);
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .card-sub {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--purple);
+      margin-top: 2px;
+    }
+
+    .cat-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(63, 185, 80, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(63, 185, 80, 0.35);
+      white-space: nowrap;
+    }
+
+    .cat-tag.tpl {
+      background: rgba(88, 166, 255, 0.14);
+      color: var(--accent);
+      border-color: rgba(88, 166, 255, 0.35);
+    }
+
+    .cat-tag.ref {
+      background: rgba(188, 140, 255, 0.12);
+      color: var(--purple);
+      border-color: rgba(188, 140, 255, 0.3);
+    }
+
+    .cat-tag.pillar {
+      background: rgba(210, 153, 34, 0.16);
+      color: var(--yellow);
+      border-color: rgba(210, 153, 34, 0.4);
+    }
+
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    /* Sekcja 3-kolumnowa / 3-etapowa dla 5 filarów */
+    .pillar-sections {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 1050px) {
+      .pillar-sections { grid-template-columns: 1fr; }
+    }
+
+    .pillar-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-box {
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-label {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-label.create { color: var(--green); }
+    .step-label.explain { color: var(--yellow); }
+    .step-label.usage { color: var(--accent); }
+
+    .explain-list {
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .explain-list li strong {
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    .desc { font-size: 0.88rem; color: var(--text); }
+
+    .io-hint {
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      color: var(--yellow);
+      background: rgba(210, 153, 34, 0.08);
+      border: 1px solid rgba(210, 153, 34, 0.25);
+      padding: 6px 10px;
+      border-radius: 5px;
+    }
+
+    .checklist {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 6px 16px;
+      font-size: 0.83rem;
+      background: rgba(63, 185, 80, 0.06);
+      border: 1px solid rgba(63, 185, 80, 0.25);
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+
+    .checklist li::before {
+      content: "✓ ";
+      color: var(--green);
+      font-weight: bold;
+    }
+
+    .sig {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #ff7b72;
+      overflow-x: auto;
+    }
+
+    .meta-box {
+      font-size: 0.81rem;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meta-box strong { font-family: var(--font-mono); color: var(--green); }
+    .meta-box .warn strong { color: var(--red); }
+
+    .flags-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .flags-table th, .flags-table td {
+      border: 1px solid var(--border);
+      padding: 5px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .flags-table th { background: rgba(255, 255, 255, 0.04); color: var(--muted); }
+    .flags-table code { font-family: var(--font-mono); color: var(--yellow); font-weight: 600; }
+
+    .code-wrap { position: relative; margin-top: auto; }
+
+    .copy-btn {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.45;
+      color: #d2a8ff;
+    }
+
+    code { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="top-bar">
+      <div class="brand">
+        <h1>SOP L3 — 5 Filarów, Struktury, Klocki & Dokumentacja POSIX Threads</h1>
+        <span class="badge-header" id="count-badge">0 pozycji</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="pillars">0. 5 Filarów: Tworzenie, Wytłumaczenie & Użycie</button>
+        <button class="tab-btn" data-tab="blocks">1. Struktury & Klocki Funkcyjne (20 szt.)</button>
+        <button class="tab-btn" data-tab="templates">2. Pełne Szablony Programów (6 szt.)</button>
+        <button class="tab-btn" data-tab="functions">3. Dokumentacja Funkcji & Przykłady (9 kart)</button>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="search-wrap">
+        <input type="text" id="search" placeholder="Szukaj zagadnienia, struktury, klocka lub funkcji (np. detached, mutex, neighbors, sigwait, cleanup)... [ / ]" />
+      </div>
+      <div class="filters" id="filters"></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="quick-rules">
+    <div><strong>Zasada 1 (Ziarna & rand_r):</strong> <code>srand(time(NULL))</code> + <code>rand()</code> wywołuj <strong>TYLKO w main()</strong> przed <code>pthread_create</code>! W wątkach używaj wyłącznie <code>rand_r(&arg->seed)</code>.</div>
+    <div><strong>Zasada 2 (Kolejność muteksów):</strong> Gdy blokujesz 2+ muteksy naraz (np. 2 półki lub wierzchołek i sąsiadów), zawsze zajmuj je <strong>rosnąco po indeksie</strong> — inaczej zakleszczysz program!</div>
+    <div><strong>Zasada 3 (Sygnały w wątkach):</strong> Blokuj sygnały przez <code>pthread_sigmask(SIG_BLOCK, ...)</code> w <code>main()</code> <strong>PRZED</strong> utworzeniem wątków, a obsługę zrzuć na wątek z <code>sigwait()</code>.</div>
+    <div><strong>Zasada 4 (Anulowanie & Cleanup):</strong> <code>pthread_mutex_lock()</code> <strong>NIE jest</strong> punktem anulowania! Zawsze paruj <code>pthread_cleanup_push</code> i <code>pthread_cleanup_pop</code> w tym samym bloku <code>{ }</code>.</div>
+  </section>
+
+  <div class="grid" id="cards-grid"></div>
+</main>
+
+<script>
+// 0. 5 FILARÓW TEMATU: TWORZENIE -> WYTŁUMACZENIE -> PEŁNE UŻYCIE
+const PILLARS = [
+  {
+    title: "Filar 1: Tworzenie i łączenie wątków (joinable)",
+    sub: "pthread_create() • struktury argumentów • return ptr ze sterty • pthread_join()",
+    category: "1. Tworzenie wątków",
+    createCode: `// 1. Struktura prywatna każdego wątku + struktura współdzielona
+typedef struct {
+    int shared_counter;
+    pthread_mutex_t mtx;
+} shared_t;
+
+typedef struct {
+    pthread_t tid;
+    int id;
+    unsigned int seed;
+    shared_t *shared;
+} worker_t;
+
+// 2. Tworzenie i niszczenie w main()
+shared_t shared = { .shared_counter = 0, .mtx = PTHREAD_MUTEX_INITIALIZER };
+worker_t *workers = malloc((size_t)n * sizeof(worker_t));
+
+for (int i = 0; i < n; i++) {
+    workers[i].id = i + 1;
+    workers[i].seed = (unsigned int)rand();
+    workers[i].shared = &shared;
+    HANDLE_ERR(pthread_create(&workers[i].tid, NULL, worker_func, &workers[i]));
+}
+
+for (int i = 0; i < n; i++) {
+    void *retval = NULL;
+    HANDLE_ERR(pthread_join(workers[i].tid, &retval));
+    free(retval); // jeśli wątek zwrócił pamięć ze sterty (lub NULL)
+}
+free(workers);`,
+    explainPoints: [
+      "<strong>Brak zmiennych globalnych:</strong> Wszystkie wątki współdzielą pamięć procesu, dlatego tworzysz jedną strukturę <code>shared_t</code> na stosie w <code>main()</code> i przekazujesz jej adres wewnątrz <code>workers[i]</code>.",
+      "<strong>Nigdy nie przekazuj &i z pętli:</strong> Zmienna <code>i</code> zmienia się w każdym obrocie pętli — przekazanie <code>&i</code> powoduje wyścig danych. Każdy wątek musi dostać własny element tablicy <code>&workers[i]</code>.",
+      "<strong>Zwracanie wyniku:</strong> Funkcja wątku zwraca <code>void*</code>. Jeśli chcesz zwrócić wynik do <code>main()</code>, zaalokuj go przez <code>malloc/calloc</code> (nigdy nie zwracaj adresu zmiennej lokalnej ze stosu wątku!) i odbierz przez drugi argument <code>pthread_join(tid, &retval)</code>.",
+      "<strong>Zasoby:</strong> Domyślnie każdy wątek jest <em>joinable</em>. Jeśli nie wywołasz <code>pthread_join()</code>, jego deskryptor i stos pozostaną w pamięci jako tzw. wątek zombie."
+    ],
+    usageCode: `void *worker_func(void *raw_arg) {
+    worker_t *arg = (worker_t *)raw_arg;
+
+    // Prywatne obliczenia z bezpiecznym rand_r(&arg->seed)
+    int local_val = rand_r(&arg->seed) % 50 + 1;
+
+    // Zapis do pamięci współdzielonej pod muteksem
+    pthread_mutex_lock(&arg->shared->mtx);
+    arg->shared->shared_counter += local_val;
+    pthread_mutex_unlock(&arg->shared->mtx);
+
+    // Opcjonalnie: zwrócenie indywidualnego wyniku na stercie
+    int *res = malloc(sizeof(int));
+    if (!res) ERR("malloc");
+    *res = local_val;
+    return res;
+}
+
+// W main():
+// void *res = NULL;
+// HANDLE_ERR(pthread_join(workers[i].tid, &res));
+// printf("Watek %d wyliczyl: %d\\n", workers[i].id, *(int *)res);
+// free(res);`
+  },
+  {
+    title: "Filar 2: Odłączanie wątków (detached — „odpal i zapomnij”)",
+    sub: "pthread_attr_init() • PTHREAD_CREATE_DETACHED • pthread_detach() • pthread_exit()",
+    category: "2. Odłączanie wątków",
+    createCode: `// Sposób A (zalecany): przez obiekt atrybutów pthread_attr_t
+pthread_attr_t attr;
+HANDLE_ERR(pthread_attr_init(&attr));
+HANDLE_ERR(pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED));
+
+for (int i = 0; i < n; i++) {
+    pthread_t tid;
+    HANDLE_ERR(pthread_create(&tid, &attr, detached_worker, &workers[i]));
+}
+HANDLE_ERR(pthread_attr_destroy(&attr)); // można zniszczyć od razu po pętli
+
+// Sposób B: odłączenie już uruchomionego wątku od środka
+// pthread_detach(pthread_self());`,
+    explainPoints: [
+      "<strong>Po co istnieje detached:</strong> Gdy tworzysz dynamiczną liczbę zadań w tle (np. obsługa klientów sieciowych albo pula niezależnych robotników) i nie chcesz trzymać tablicy <code>pthread_t</code> ani wołać <code>pthread_join()</code>.",
+      "<strong>Automatyczne sprzątanie:</strong> Gdy wątek odłączony wykona <code>return</code>, jądro i biblioteka <code>libpthread</code> natychmiast same zwalniają jego stos oraz deskryptor.",
+      "<strong>Zakaz pthread_join:</strong> Wywołanie <code>pthread_join()</code> na wątku odłączonym jest błędem (zwraca <code>EINVAL</code>).",
+      "<strong>Pułapka końca main():</strong> Zwykłe <code>return 0;</code> w <code>main()</code> zabija cały proces razem z niedokończonymi wątkami w tle! Musisz albo czekać na współdzielony licznik <code>finished_count == n</code>, albo zakończyć <code>main()</code> przez <code>pthread_exit(NULL)</code>."
+    ],
+    usageCode: `typedef struct {
+    long sum;
+    int finished_count;
+    pthread_mutex_t mtx;
+} det_shared_t;
+
+typedef struct {
+    int id;
+    unsigned int seed;
+    det_shared_t *shared;
+} det_worker_t;
+
+void *detached_worker(void *raw_arg) {
+    det_worker_t *arg = (det_worker_t *)raw_arg;
+    int val = rand_r(&arg->seed) % 10 + 1;
+
+    pthread_mutex_lock(&arg->shared->mtx);
+    arg->shared->sum += val;
+    arg->shared->finished_count++; // zgłaszamy zakończenie
+    pthread_mutex_unlock(&arg->shared->mtx);
+    return NULL; // system sam zwalnia stos wątku
+}
+
+// W main() czekamy aż wszystkie wątki podbiją licznik:
+while (1) {
+    pthread_mutex_lock(&shared.mtx);
+    int done = shared.finished_count;
+    pthread_mutex_unlock(&shared.mtx);
+    if (done == n) break;
+    usleep(20 * 1000);
+}`
+  },
+  {
+    title: "Filar 3: Synchronizacja muteksami i unikanie zakleszczeń (deadlocków)",
+    sub: "pthread_mutex_t • init / lock / unlock / destroy • blokowanie w kolejności rosnącej",
+    category: "3. Mutexy",
+    createCode: `// A. Pojedynczy mutex (statycznie w strukturze)
+pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;
+// ...
+HANDLE_ERR(pthread_mutex_destroy(&mtx));
+
+// B. Dynamiczna tablica N muteksów (np. po 1 na półkę / wierzchołek grafu)
+pthread_mutex_t *tab_mtx = malloc((size_t)n * sizeof(pthread_mutex_t));
+if (!tab_mtx) ERR("malloc");
+for (int i = 0; i < n; i++) {
+    HANDLE_ERR(pthread_mutex_init(&tab_mtx[i], NULL));
+}
+// ... po zakończeniu wątków:
+for (int i = 0; i < n; i++) {
+    HANDLE_ERR(pthread_mutex_destroy(&tab_mtx[i]));
+}
+free(tab_mtx);`,
+    explainPoints: [
+      "<strong>Sekcja krytyczna (lock -> dostęp -> unlock):</strong> Chroni przed wyścigiem danych (<em>data race</em>), gdy co najmniej dwa wątki korzystają ze wspólnej pamięci i przynajmniej jeden z nich zapisuje.",
+      "<strong>Krótka sekcja krytyczna:</strong> Trzymaj mutex zablokowany tylko na czas odczytu/zapisu zmiennych. Nigdy nie śpij ani nie wykonuj wolnego I/O pod muteksem (chyba że treść zadania wyraźnie każe symulować czas operacji pod blokadą).",
+      "<strong>Zakleszczenie (Deadlock) przy 2+ muteksach:</strong> Jeśli Wątek 1 zablokuje półkę <code>2</code> i czeka na <code>7</code>, a Wątek 2 zablokuje <code>7</code> i czeka na <code>2</code> — program wisi na zawsze. Rozwiązanie: <strong>zawsze blokuj indeksy w kolejności rosnącej</strong> (<code>min</code> najpierw, <code>max</code> potem)."
+    ],
+    usageCode: `void lock_two_ordered(pthread_mutex_t *mtx, int a, int b) {
+    if (a == b) { pthread_mutex_lock(&mtx[a]); return; }
+    int first = (a < b) ? a : b;
+    int second = (a < b) ? b : a;
+    pthread_mutex_lock(&mtx[first]);
+    pthread_mutex_lock(&mtx[second]);
+}
+
+void unlock_two_ordered(pthread_mutex_t *mtx, int a, int b) {
+    if (a == b) { pthread_mutex_unlock(&mtx[a]); return; }
+    int first = (a < b) ? a : b;
+    int second = (a < b) ? b : a;
+    pthread_mutex_unlock(&mtx[second]);
+    pthread_mutex_unlock(&mtx[first]);
+}
+
+// Użycie przy zamianie dwóch elementów tablicy:
+lock_two_ordered(shop->tab_mtx, idx1, idx2);
+if (shop->shelves[idx1] > shop->shelves[idx2]) {
+    int tmp = shop->shelves[idx1];
+    shop->shelves[idx1] = shop->shelves[idx2];
+    shop->shelves[idx2] = tmp;
+}
+unlock_two_ordered(shop->tab_mtx, idx1, idx2);`
+  },
+  {
+    title: "Filar 4: Obsługa sygnałów w programach wielowątkowych",
+    sub: "sigemptyset() • sigaddset() • pthread_sigmask(SIG_BLOCK) • wątek z sigwait()",
+    category: "4. Obsługa sygnałów",
+    createCode: `typedef struct {
+    sigset_t *mask;
+    int quit;
+    pthread_mutex_t mtx;
+} sig_ctx_t;
+
+// W main() — OBOWIĄZKOWO PRZED pierwszym pthread_create()!
+sigset_t mask;
+sigemptyset(&mask);
+sigaddset(&mask, SIGINT);
+sigaddset(&mask, SIGALRM);
+sigaddset(&mask, SIGUSR1);
+HANDLE_ERR(pthread_sigmask(SIG_BLOCK, &mask, NULL));
+
+sig_ctx_t sig_ctx = { .mask = &mask, .quit = 0, .mtx = PTHREAD_MUTEX_INITIALIZER };
+pthread_t sig_tid;
+HANDLE_ERR(pthread_create(&sig_tid, NULL, signal_thread, &sig_ctx));`,
+    explainPoints: [
+      "<strong>Dlaczego nie sigaction():</strong> W procesie wielowątkowym asynchroniczny handler sygnału może przerwać dowolny wątek w losowym momencie (nawet w środku <code>printf</code> lub trzymania muteksu), co łatwo prowadzi do zakleszczenia.",
+      "<strong>Dziedziczenie maski sygnałów:</strong> Nowo tworzony wątek dziedziczy maskę blokowanych sygnałów po wątku, który go utworzył. Dlatego <code>pthread_sigmask(SIG_BLOCK, ...)</code> wywołujesz w <code>main()</code> <strong>zanim</strong> odpalisz jakiekolwiek wątki.",
+      "<strong>Synchroniczny odbiór przez sigwait():</strong> Gdy sygnał jest zablokowany we wszystkich wątkach, czeka w kolejce jądra, aż dedykowany wątek sygnałowy odbierze go zwykłą funkcją <code>sigwait(&mask, &signo)</code> i bezpiecznie zablokuje muteksy."
+    ],
+    usageCode: `void *signal_thread(void *raw_arg) {
+    sig_ctx_t *ctx = (sig_ctx_t *)raw_arg;
+    int signo;
+    alarm(1); // opcjonalny cykliczny timer (SIGALRM)
+
+    while (1) {
+        HANDLE_ERR(sigwait(ctx->mask, &signo)); // usypia wątek do nadejścia sygnału
+
+        if (signo == SIGALRM) {
+            printf("Minela sekunda!\\n");
+            alarm(1); // uzbrajamy kolejny alarm
+        } else if (signo == SIGINT) {
+            pthread_mutex_lock(&ctx->mtx);
+            ctx->quit = 1; // sygnalizujemy innym wątkom koniec pracy
+            pthread_mutex_unlock(&ctx->mtx);
+            break;
+        }
+    }
+    return NULL;
+}`
+  },
+  {
+    title: "Filar 5: Anulowanie wątków i procedury czyszczące (cleanup)",
+    sub: "pthread_cancel() • pthread_testcancel() • pthread_cleanup_push() • pthread_cleanup_pop()",
+    category: "5. Anulowanie i sprzątanie",
+    createCode: `// Funkcja sprzątająca wywoływana automatycznie przy anulowaniu wątku
+void cleanup_unlock(void *raw_mtx) {
+    pthread_mutex_unlock((pthread_mutex_t *)raw_mtx);
+}
+
+// Rejestracja i zdjęcie w funkcji wątku (zawsze w tej samej funkcji i na tym samym poziomie { }):
+pthread_mutex_lock(&mtx);
+pthread_cleanup_push(cleanup_unlock, &mtx);
+
+usleep(50 * 1000); // Punkt anulowania — jeśli tu trafi cancel, wywoła się cleanup_unlock(&mtx)
+
+pthread_cleanup_pop(1); // 1 = zdejmij ze stosu I wykonaj (odblokowuje mtx również przy braku cancel)`,
+    explainPoints: [
+      "<strong>Punkty anulowania (Cancellation Points):</strong> Po wysłaniu <code>pthread_cancel(tid)</code> wątek nie ginie natychmiast, lecz dopiero w najbliższym punkcie anulowania: <code>sleep()</code>, <code>usleep()</code>, <code>nanosleep()</code>, <code>sigwait()</code>, <code>printf()</code>, <code>read()</code>, <code>write()</code> lub jawnym <code>pthread_testcancel()</code>.",
+      "<strong>Uwaga na mutexy:</strong> <code>pthread_mutex_lock()</code> <strong>NIE jest</strong> punktem anulowania, ale jeśli wątek śpi (<code>usleep</code>) trzymając mutex i zostanie anulowany — zostawi mutex zablokowany na amen! Od tego jest <code>pthread_cleanup_push</code>.",
+      "<strong>Składnia makr push/pop:</strong> W glibc rozwijają się one w nawiasy klamrowe <code>{</code> i <code>}</code>, więc muszą być sparowane w tym samym bloku kodu. Argument <code>1</code> w <code>pop(1)</code> wykonuje handler przy zdejmowaniu, a <code>0</code> tylko zdejmuje."
+    ],
+    usageCode: `void *cancelable_worker(void *raw_arg) {
+    shared_t *sh = (shared_t *)raw_arg;
+
+    while (1) {
+        pthread_mutex_lock(&sh->mtx);
+        pthread_cleanup_push(cleanup_unlock, &sh->mtx);
+
+        // Symulacja pracy wewnątrz sekcji krytycznej (punkt anulowania!)
+        usleep(50 * 1000);
+
+        pthread_cleanup_pop(1); // odblokowuje sh->mtx normalnie, albo przy pthread_cancel()
+        usleep(100 * 1000);
+    }
+    return NULL;
+}
+
+// W wątku anulującym (np. po odebraniu SIGTERM / SIGUSR2):
+pthread_cancel(tid); // nie owijaj w HANDLE_ERR (wątek mógł już wyjść -> ESRCH)
+void *res = NULL;
+HANDLE_ERR(pthread_join(tid, &res));
+if (res == PTHREAD_CANCELED) {
+    printf("Watek zostal czysto anulowany.\\n");
+}`
+  }
+];
+
+// 1. STRUKTURY & MAŁE KLOCKI FUNKCYJNE (20 szt.)
+const BLOCKS = [
+  // --- KATEGORIA: STRUKTURY & INICJALIZACJA ---
+  {
+    title: "Struktura: shared_t + worker_t (baza każdego programu bez zmiennych globalnych)",
+    sub: "Definicja, inicjalizacja w main(), przekazanie do wątków i niszczenie zasobów",
+    category: "Struktury & Inicjalizacja",
+    desc: "Fundamentalny podział danych w programach wielowątkowych SOP: jedna współdzielona struktura stanu (chroniona muteksem) oraz tablica prywatnych struktur dla każdego wątku.",
+    io: "TWORZENIE: w main() na stosie/stercie | PRZEKAZANIE: &workers[i] do pthread_create",
+    code: `typedef struct {
+    int shared_val;
+    int active_workers;
+    int quit;
+    pthread_mutex_t mtx;
+} shared_t;
+
+typedef struct {
+    pthread_t tid;
+    int id;
+    unsigned int seed;
+    shared_t *shared;
+} worker_t;
+
+// Tworzenie i inicjalizacja w main():
+shared_t shared = {
+    .shared_val = 0,
+    .active_workers = n,
+    .quit = 0,
+    .mtx = PTHREAD_MUTEX_INITIALIZER
+};
+worker_t *workers = malloc((size_t)n * sizeof(worker_t));
+if (!workers) ERR("malloc");
+
+for (int i = 0; i < n; i++) {
+    workers[i].id = i + 1;
+    workers[i].seed = (unsigned int)rand();
+    workers[i].shared = &shared;
+    HANDLE_ERR(pthread_create(&workers[i].tid, NULL, worker_func, &workers[i]));
+}
+
+// Sprzątanie po pthread_join:
+HANDLE_ERR(pthread_mutex_destroy(&shared.mtx));
+free(workers);`
+  },
+  {
+    title: "Struktura: Tablica muteksów pthread_mutex_t* (po 1 mutex na element tablicy)",
+    sub: "Dynamiczna alokacja, inicjalizacja pętlą pthread_mutex_init() i sprzątanie",
+    category: "Struktury & Inicjalizacja",
+    desc: "Używana gdy każdy element tablicy (np. pole toru w Wyścigu psów, półka w Bitronce lub wierzchołek grafu w Ryzykownych strategiach) musi mieć własny niezależny mutex.",
+    io: "TWORZENIE: malloc + pętla pthread_mutex_init | NISZCZENIE: pętla pthread_mutex_destroy + free",
+    code: `// Tworzenie tablicy N muteksów:
+pthread_mutex_t *tab_mtx = malloc((size_t)n * sizeof(pthread_mutex_t));
+if (!tab_mtx) ERR("malloc tab_mtx");
+
+for (int i = 0; i < n; i++) {
+    HANDLE_ERR(pthread_mutex_init(&tab_mtx[i], NULL));
+}
+
+// ... praca wątków ...
+
+// Sprzątanie po zakończeniu wszystkich wątków:
+for (int i = 0; i < n; i++) {
+    HANDLE_ERR(pthread_mutex_destroy(&tab_mtx[i]));
+}
+free(tab_mtx);`
+  },
+  {
+    title: "Struktura: sigset_t + sig_arg_t (zestaw sygnałów i struktura wątku sygnałowego)",
+    sub: "Tworzenie maski sygnałów, blokowanie w main() i przekazanie do wątku sigwait()",
+    category: "Struktury & Inicjalizacja",
+    desc: "Kompletny zestaw struktur potrzebnych do bezpiecznej obsługi sygnałów (SIGINT, SIGTERM, SIGALRM, SIGUSR1/2) bez zmiennych globalnych.",
+    io: "TWORZENIE: w main() PRZED pthread_create | PRZEKAZANIE: &sig_arg do signal_worker",
+    code: `typedef struct {
+    sigset_t *mask;
+    shared_t *shared;
+} sig_arg_t;
+
+// Tworzenie maski i blokowanie w main() PRZED startem wątków roboczych:
+sigset_t mask;
+sigemptyset(&mask);
+sigaddset(&mask, SIGINT);
+sigaddset(&mask, SIGUSR1);
+HANDLE_ERR(pthread_sigmask(SIG_BLOCK, &mask, NULL));
+
+pthread_t sig_tid;
+sig_arg_t sig_arg = {
+    .mask = &mask,
+    .shared = &shared
+};
+HANDLE_ERR(pthread_create(&sig_tid, NULL, signal_worker, &sig_arg));`
+  },
+  {
+    title: "Struktura: pthread_attr_t (atrybuty wątku — np. PTHREAD_CREATE_DETACHED)",
+    sub: "Inicjalizacja obiektu atrybutów, ustawienie stanu odłączonego i zniszczenie",
+    category: "Struktury & Inicjalizacja",
+    desc: "Obiekt atrybutów można przekazać do wielu wywołań pthread_create w pętli, a zaraz po pętli bezpiecznie zniszczyć przez pthread_attr_destroy.",
+    io: "TWORZENIE: pthread_attr_init(&attr) | NISZCZENIE: pthread_attr_destroy(&attr)",
+    code: `pthread_attr_t attr;
+HANDLE_ERR(pthread_attr_init(&attr));
+HANDLE_ERR(pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED));
+
+for (int i = 0; i < n; i++) {
+    pthread_t tid;
+    HANDLE_ERR(pthread_create(&tid, &attr, detached_worker, &workers[i]));
+}
+
+HANDLE_ERR(pthread_attr_destroy(&attr));`
+  },
+  {
+    title: "Struktura: ring_buffer_t (bufor cykliczny SPSC na wskaźniki z jednym muteksem)",
+    sub: "Definicja, inicjalizacja (head=0, tail=0, count=0) i niszczenie (wzorzec Video Player)",
+    category: "Struktury & Inicjalizacja",
+    desc: "Bufor cykliczny dla jednego producenta i jednego konsumenta z synchronizacją opartą na pojedynczym muteksie oraz wskaźniku na flagę quit.",
+    io: "TWORZENIE: rb_init(&rb, &quit) | NISZCZENIE: rb_destroy(&rb, free_item_fn)",
+    code: `#define BUFFER_SIZE 16
+
+typedef struct {
+    void *buf[BUFFER_SIZE];
+    int head;   // miejsce wstawienia następnego elementu
+    int tail;   // miejsce pobrania najstarszego elementu
+    int count;  // aktualna liczba elementów w buforze
+    int *quit;  // wskaźnik na współdzieloną flagę końca pracy
+    pthread_mutex_t mtx;
+} ring_buffer_t;
+
+void rb_init(ring_buffer_t *rb, int *quit_flag) {
+    memset(rb->buf, 0, sizeof(rb->buf));
+    rb->head = 0;
+    rb->tail = 0;
+    rb->count = 0;
+    rb->quit = quit_flag;
+    HANDLE_ERR(pthread_mutex_init(&rb->mtx, NULL));
+}
+
+void rb_destroy(ring_buffer_t *rb, void (*free_fn)(void *)) {
+    while (rb->count > 0) {
+        if (free_fn && rb->buf[rb->tail])
+            free_fn(rb->buf[rb->tail]);
+        rb->tail = (rb->tail + 1) % BUFFER_SIZE;
+        rb->count--;
+    }
+    HANDLE_ERR(pthread_mutex_destroy(&rb->mtx));
+}`
+  },
+  {
+    title: "Struktura: struct timespec (tworzenie interwałów i znaczników czasu)",
+    sub: "Konwersja milisekund na timespec oraz odczyt aktualnego zegara monotonicznego",
+    category: "Struktury & Inicjalizacja",
+    desc: "Podstawowa struktura czasu w POSIX używana przez nanosleep() oraz clock_gettime(CLOCK_MONOTONIC, ...). Pole tv_nsec musi mieścić się w [0, 999999999].",
+    io: "TWORZENIE: z milisekund lub clock_gettime(CLOCK_MONOTONIC, &ts)",
+    code: `// 1. Tworzenie interwału z milisekund (np. 350 ms):
+int ms = 350;
+struct timespec delay = {
+    .tv_sec = ms / 1000,
+    .tv_nsec = (long)(ms % 1000) * 1000000L
+};
+nanosleep(&delay, NULL);
+
+// 2. Odczyt bieżącego czasu monotonicznego:
+struct timespec now;
+if (clock_gettime(CLOCK_MONOTONIC, &now) == -1)
+    ERR("clock_gettime");`
+  },
+
+  // --- KATEGORIA: WĄTKI, LOSOWOŚĆ & CZAS ---
+  {
+    title: "rand_range_r(unsigned int *seed, int min_v, int max_v)",
+    sub: "Bezpieczne wątkowo losowanie liczby całkowitej z domkniętego przedziału [min_v, max_v]",
+    category: "Wątki, Losowość & Czas",
+    desc: "Zastępuje niebezpieczne rand() wewnątrz wątków. Wymaga wcześniejszego zainicjowania ziarna w main() przez seed = rand().",
+    io: "IN: &arg->seed, min_v, max_v | OUT: int z przedziału [min_v..max_v]",
+    code: `int rand_range_r(unsigned int *seed, int min_v, int max_v) {
+    return rand_r(seed) % (max_v - min_v + 1) + min_v;
+}
+
+// Przykład użycia w wątku:
+// int sleep_ms = rand_range_r(&arg->seed, 200, 1520);
+// int step     = rand_range_r(&arg->seed, 1, 5);`
+  },
+  {
+    title: "pick_two_distinct_r(unsigned int *seed, int n, int *idx1, int *idx2)",
+    sub: "Losuje dwa RÓŻNE indeksy z przedziału [0, n - 1] (np. dwie różne półki w Bitronce)",
+    category: "Wątki, Losowość & Czas",
+    desc: "Gwarantuje idx1 != idx2 bez pętli powtarzającej losowanie (O(1)). Jeśli zadanie podaje indeksy [1, N], po prostu odejmij 1 albo wylosuj [0, N-1].",
+    io: "IN: &seed, rozmiar tablicy n, &idx1, &idx2 | OUT: idx1 != idx2 w [0..n-1]",
+    code: `void pick_two_distinct_r(unsigned int *seed, int n, int *idx1, int *idx2) {
+    *idx1 = rand_r(seed) % n;
+    int second = rand_r(seed) % (n - 1);
+    if (second >= *idx1)
+        second++;
+    *idx2 = second;
+}`
+  },
+  {
+    title: "shuffle_array_r(int *arr, int n, unsigned int *seed)",
+    sub: "Przetasowuje tablicę algorytmem Fishera-Yatesa (bezpieczne wątkowo)",
+    category: "Wątki, Losowość & Czas",
+    desc: "Użyj w main() do początkowego wymieszania tablicy oraz w wątku sygnałowym przy SIGUSR1 (po wcześniejszym zablokowaniu wszystkich N muteksów!).",
+    io: "IN: tablica int*, długość n, &seed | OUT: void (tablica przetasowana)",
+    code: `void shuffle_array_r(int *arr, int n, unsigned int *seed) {
+    for (int i = n - 1; i > 0; i--) {
+        int j = rand_r(seed) % (i + 1);
+        int tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+    }
+}`
+  },
+  {
+    title: "msleep_ms(int ms)",
+    sub: "Usypia wątek na zadaną liczbę milisekund (działa z nanosleep i jest punktem anulowania)",
+    category: "Wątki, Losowość & Czas",
+    desc: "Bezpieczniejszy zamiennik przestarzałego usleep(). Jako wywołanie systemowe stanowi punkt anulowania dla pthread_cancel().",
+    io: "IN: czas w milisekundach (np. 100) | OUT: void",
+    code: `void msleep_ms(int ms) {
+    struct timespec ts = {
+        .tv_sec = ms / 1000,
+        .tv_nsec = (long)(ms % 1000) * 1000000L
+    };
+    nanosleep(&ts, NULL);
+}`
+  },
+  {
+    title: "pace_fps_sleep(struct timespec *last_ts, long target_ns)",
+    sub: "Pilnuje stałego klatkażu (np. 30 FPS = 33 333 333 ns) odejmując czas przetwarzania",
+    category: "Wątki, Losowość & Czas",
+    desc: "Mierzy ile czasu upłynęło od poprzedniego wywołania, dosypia brakującą różnicę do target_ns i aktualizuje *last_ts na bieżący czas.",
+    io: "IN: &last_ts (zainicjowany przed pętlą), 33333333L | OUT: void",
+    code: `void pace_fps_sleep(struct timespec *last_ts, long target_ns) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+
+    long elapsed_ns = (now.tv_sec - last_ts->tv_sec) * 1000000000L
+                    + (now.tv_nsec - last_ts->tv_nsec);
+
+    if (elapsed_ns < target_ns) {
+        long rem_ns = target_ns - elapsed_ns;
+        struct timespec req = {
+            .tv_sec = rem_ns / 1000000000L,
+            .tv_nsec = rem_ns % 1000000000L
+        };
+        nanosleep(&req, NULL);
+        clock_gettime(CLOCK_MONOTONIC, last_ts);
+    } else {
+        *last_ts = now;
+    }
+}`
+  },
+
+  // --- KATEGORIA: MUTEKSY & BUFOR CYKLICZNY ---
+  {
+    title: "lock_two_ordered() & unlock_two_ordered()",
+    sub: "Blokuje dwa muteksy z tablicy zawsze od niższego indeksu (eliminuje zakleszczenia)",
+    category: "Muteksy & Bufor Cykliczny",
+    desc: "Gdy dwa wątki jednocześnie zamieniają produkty na półkach (np. 2 i 7 oraz 7 i 2), stała kolejność blokowania zapobiega zakleszczeniu.",
+    io: "IN: tablica muteksów, indeks a, indeks b | OUT: void (oba zablokowane/odblokowane)",
+    code: `void lock_two_ordered(pthread_mutex_t *mtx, int a, int b) {
+    if (a == b) {
+        pthread_mutex_lock(&mtx[a]);
+        return;
+    }
+    int first = (a < b) ? a : b;
+    int second = (a < b) ? b : a;
+    pthread_mutex_lock(&mtx[first]);
+    pthread_mutex_lock(&mtx[second]);
+}
+
+void unlock_two_ordered(pthread_mutex_t *mtx, int a, int b) {
+    if (a == b) {
+        pthread_mutex_unlock(&mtx[a]);
+        return;
+    }
+    int first = (a < b) ? a : b;
+    int second = (a < b) ? b : a;
+    pthread_mutex_unlock(&mtx[second]);
+    pthread_mutex_unlock(&mtx[first]);
+}`
+  },
+  {
+    title: "lock_node_and_neighbors() & unlock_node_and_neighbors()",
+    sub: "Atomowo blokuje wierzchołek v oraz jego posortowanych sąsiadów rosnąco (wzorzec Ryzykowne strategie)",
+    category: "Muteksy & Bufor Cykliczny",
+    desc: "W zadaniach grafowych (gdzie neighbors[] są posortowane rosnąco) wstawia wierzchołek v na właściwe miejsce wśród sąsiadów, dzięki czemu wszystkie muteksy są blokowane ściśle rosnąco bez zakleszczeń.",
+    io: "IN: tab_mtx, indeks v, tablica neighbors[], deg | OUT: void",
+    code: `void lock_node_and_neighbors(pthread_mutex_t *mtx, int v, const int *neighbors, int deg) {
+    bool v_locked = false;
+    for (int i = 0; i < deg; i++) {
+        int nb = neighbors[i];
+        if (!v_locked && v < nb) {
+            pthread_mutex_lock(&mtx[v]);
+            v_locked = true;
+        }
+        if (nb != v) {
+            pthread_mutex_lock(&mtx[nb]);
+        }
+    }
+    if (!v_locked) {
+        pthread_mutex_lock(&mtx[v]);
+    }
+}
+
+void unlock_node_and_neighbors(pthread_mutex_t *mtx, int v, const int *neighbors, int deg) {
+    bool v_unlocked = false;
+    for (int i = deg - 1; i >= 0; i--) {
+        int nb = neighbors[i];
+        if (!v_unlocked && v > nb) {
+            pthread_mutex_unlock(&mtx[v]);
+            v_unlocked = true;
+        }
+        if (nb != v) {
+            pthread_mutex_unlock(&mtx[nb]);
+        }
+    }
+    if (!v_unlocked) {
+        pthread_mutex_unlock(&mtx[v]);
+    }
+}`
+  },
+  {
+    title: "lock_all_mutexes() & unlock_all_mutexes()",
+    sub: "Atomowo blokuje całą tablicę N muteksów (do wypisywania lub tasowania całej tablicy)",
+    category: "Muteksy & Bufor Cykliczny",
+    desc: "Użyj przy SIGALRM i SIGUSR1 w Bitronce albo przy wypisywaniu całej planszy w Ryzykownych strategiach. Zawsze blokuj rosnąco 0..n-1, odblokowuj malejąco n-1..0.",
+    io: "IN: tablica muteksów, rozmiar n | OUT: void",
+    code: `void lock_all_mutexes(pthread_mutex_t *mtx, int n) {
+    for (int i = 0; i < n; i++) {
+        pthread_mutex_lock(&mtx[i]);
+    }
+}
+
+void unlock_all_mutexes(pthread_mutex_t *mtx, int n) {
+    for (int i = n - 1; i >= 0; i--) {
+        pthread_mutex_unlock(&mtx[i]);
+    }
+}`
+  },
+  {
+    title: "rb_push(ring_buffer_t *rb, void *item)",
+    sub: "Wstawia element do bufora cyklicznego SPSC (busy waiting co 5 ms + obsługa quit)",
+    category: "Muteksy & Bufor Cykliczny",
+    desc: "Czeka aż count < BUFFER_SIZE (odblokowując mutex przed każdym snem 5 ms!), wstawia item pod head, przesuwa head i zwiększa count. Zwraca false, jeśli ustawiono quit.",
+    io: "IN: &rb, wskaźnik na element | OUT: true (wstawiono) / false (przerwano przez quit)",
+    code: `bool rb_push(ring_buffer_t *rb, void *item) {
+    while (1) {
+        pthread_mutex_lock(&rb->mtx);
+        if (*rb->quit) {
+            pthread_mutex_unlock(&rb->mtx);
+            return false;
+        }
+        if (rb->count < BUFFER_SIZE) {
+            rb->buf[rb->head] = item;
+            rb->head = (rb->head + 1) % BUFFER_SIZE;
+            rb->count++;
+            pthread_mutex_unlock(&rb->mtx);
+            return true;
+        }
+        pthread_mutex_unlock(&rb->mtx);
+        msleep_ms(5);
+    }
+}`
+  },
+  {
+    title: "rb_pop(ring_buffer_t *rb, void **out_item)",
+    sub: "Pobiera element z bufora cyklicznego SPSC (busy waiting co 5 ms + obsługa quit)",
+    category: "Muteksy & Bufor Cykliczny",
+    desc: "Czeka aż count > 0, pobiera element spod tail, przesuwa tail i zmniejsza count. Zwraca false po otrzymaniu sygnału quit.",
+    io: "IN: &rb, &out_item | OUT: true (pobrano *out_item) / false (przerwano przez quit)",
+    code: `bool rb_pop(ring_buffer_t *rb, void **out_item) {
+    while (1) {
+        pthread_mutex_lock(&rb->mtx);
+        if (*rb->quit) {
+            pthread_mutex_unlock(&rb->mtx);
+            return false;
+        }
+        if (rb->count > 0) {
+            *out_item = rb->buf[rb->tail];
+            rb->buf[rb->tail] = NULL;
+            rb->tail = (rb->tail + 1) % BUFFER_SIZE;
+            rb->count--;
+            pthread_mutex_unlock(&rb->mtx);
+            return true;
+        }
+        pthread_mutex_unlock(&rb->mtx);
+        msleep_ms(5);
+    }
+}`
+  },
+  {
+    title: "wait_for_all_workers(int *checked, int total_n, int *quit, pthread_mutex_t *mtx)",
+    sub: "Bariera oparta na liczniku i muteksie (bez zmiennych warunkowych)",
+    category: "Muteksy & Bufor Cykliczny",
+    desc: "Usypia wątek główny krótkimi interwałami (1 ms), dopóki wszystkie wątki robocze nie podbiją licznika sprawdzeń lub nie pojawi się sygnał stopu.",
+    io: "IN: &checked, n, &quit, &mtx | OUT: true (wszyscy gotowi) / false (quit)",
+    code: `bool wait_for_all_workers(int *checked, int total_n, int *quit, pthread_mutex_t *mtx) {
+    while (1) {
+        pthread_mutex_lock(mtx);
+        if (*quit) {
+            pthread_mutex_unlock(mtx);
+            return false;
+        }
+        if (*checked == total_n) {
+            pthread_mutex_unlock(mtx);
+            return true;
+        }
+        pthread_mutex_unlock(mtx);
+        msleep_ms(1);
+    }
+}`
+  },
+
+  // --- KATEGORIA: SYGNAŁY & ANULOWANIE ---
+  {
+    title: "cleanup_unlock_mutex(void *raw_mtx)",
+    sub: "Procedura czyszcząca zwalniająca mutex, jeśli wątek zostanie anulowany w sekcji krytycznej",
+    category: "Sygnały & Anulowanie",
+    desc: "Chroni przed zakleszczeniem reszty programu, gdyby wątek trafił w punkt anulowania (np. msleep_ms(50) podczas zamiany półek!) trzymając zablokowane muteksy.",
+    io: "IN: (void *)&mtx | OUT: void (odblokowany mutex)",
+    code: `void cleanup_unlock_mutex(void *raw_mtx) {
+    pthread_mutex_unlock((pthread_mutex_t *)raw_mtx);
+}
+
+// Przykład gdy wątek śpi 50 ms podczas zamiany dwóch pól i może dostać pthread_cancel:
+// lock_two_ordered(mtx, a, b);
+// pthread_cleanup_push(cleanup_unlock_mutex, &mtx[first]);
+// pthread_cleanup_push(cleanup_unlock_mutex, &mtx[second]);
+// msleep_ms(50);
+// pthread_cleanup_pop(1);
+// pthread_cleanup_pop(1);`
+  },
+  {
+    title: "cancel_random_active_worker(pthread_t *tids, bool *alive, int m, unsigned int *seed)",
+    sub: "Wybiera losowy żywy wątek pracownika i wysyła do niego pthread_cancel() (wzorzec SIGUSR2)",
+    category: "Sygnały & Anulowanie",
+    desc: "Używane w zadaniu o Bitronce przy SIGUSR2: losuje spośród jeszcze nieanulowanych pracowników, anuluje go, dołącza i zwraca liczbę pozostałych żywych.",
+    io: "IN: tids, alive[m], m, &seed | OUT: liczba pozostałych aktywnych wątków",
+    code: `int cancel_random_active_worker(pthread_t *tids, bool *alive, int m, unsigned int *seed) {
+    int active_indices[16];
+    int count = 0;
+    for (int i = 0; i < m; i++) {
+        if (alive[i]) active_indices[count++] = i;
+    }
+    if (count == 0) return 0;
+
+    int chosen = active_indices[rand_r(seed) % count];
+    pthread_cancel(tids[chosen]);
+    HANDLE_ERR(pthread_join(tids[chosen], NULL));
+    alive[chosen] = false;
+    return count - 1;
+}`
+  },
+  {
+    title: "check_quit_flag(int *quit, pthread_mutex_t *mtx)",
+    sub: "Bezpieczny wątkowo odczyt współdzielonej flagi zakończenia",
+    category: "Sygnały & Anulowanie",
+    desc: "Zapobiega wyścigom danych (data race) przy sprawdzaniu warunku wyjścia z pętli while(1) w wątkach roboczych i main().",
+    io: "IN: &shared->quit, &shared->mtx | OUT: bool (true = kończymy)",
+    code: `bool check_quit_flag(int *quit, pthread_mutex_t *mtx) {
+    pthread_mutex_lock(mtx);
+    bool stop = (*quit != 0);
+    pthread_mutex_unlock(mtx);
+    return stop;
+}`
+  }
+];
+
+// 2. PEŁNE SZABLONY PROGRAMÓW (6 scenariuszy laboratoryjnych)
+const TEMPLATES = [
+  {
+    title: "Szablon 1: Baza startowa programu wielowątkowego SOP (HANDLE_ERR + struktury)",
+    sub: "Kopiuj na start laboratorium (pierwsze 2 minuty)",
+    category: "Start & Architektura",
+    desc: "Szkielet bez zmiennych globalnych z makrem HANDLE_ERR (funkcje pthread zwracają kod błędu bezpośrednio, NIE przez errno!), podziałem na shared_t i worker_t oraz inicjalizacją ziaren.",
+    points: [
+      "Kompilacja z wykrywaniem wyścigów: gcc -std=c17 -Wall -Wextra -pthread -g -fsanitize=thread prog.c -o prog",
+      "Funkcje pthread_* zwracają 0 przy sukcesie lub dodatni numer błędu (dlatego strerror(err), a nie perror)",
+      "Brak zmiennych globalnych — wszystkie wątki dostają wskaźnik shared_t* wewnątrz swojej struktury worker_t"
+    ],
+    code: `#define _POSIX_C_SOURCE 200809L
+
+#include <errno.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#define ERR(source) (perror(source), fprintf(stderr, "%s:%d\\n", __FILE__, __LINE__), exit(EXIT_FAILURE))
+
+#define HANDLE_ERR(func)                                                                       \\
+    do {                                                                                       \\
+        int __err = (func);                                                                    \\
+        if (__err != 0) {                                                                      \\
+            fprintf(stderr, "%s: %s (%s:%d)\\n", #func, strerror(__err), __FILE__, __LINE__);  \\
+            exit(EXIT_FAILURE);                                                                \\
+        }                                                                                      \\
+    } while (0)
+
+typedef struct {
+    int quit;
+    pthread_mutex_t mtx;
+} shared_t;
+
+typedef struct {
+    pthread_t tid;
+    int id;
+    unsigned int seed;
+    shared_t *shared;
+} worker_t;
+
+void *worker_func(void *raw_arg) {
+    worker_t *arg = (worker_t *)raw_arg;
+    int r = rand_r(&arg->seed) % 100 + 1;
+    printf("Watek %d wylosowal %d\\n", arg->id, r);
+    return NULL;
+}
+
+int main(int argc, char *argv[]) {
+    if (argc < 2) {
+        fprintf(stderr, "USAGE: %s <n>\\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
+    int n = atoi(argv[1]);
+    if (n <= 0) return EXIT_FAILURE;
+
+    srand((unsigned int)time(NULL));
+
+    shared_t shared = {
+        .quit = 0,
+        .mtx = PTHREAD_MUTEX_INITIALIZER
+    };
+
+    worker_t *workers = malloc((size_t)n * sizeof(worker_t));
+    if (!workers) ERR("malloc");
+
+    for (int i = 0; i < n; i++) {
+        workers[i].id = i + 1;
+        workers[i].seed = (unsigned int)rand();
+        workers[i].shared = &shared;
+        HANDLE_ERR(pthread_create(&workers[i].tid, NULL, worker_func, &workers[i]));
+    }
+
+    for (int i = 0; i < n; i++) {
+        HANDLE_ERR(pthread_join(workers[i].tid, NULL));
+    }
+
+    pthread_mutex_destroy(&shared.mtx);
+    free(workers);
+    return EXIT_SUCCESS;
+}`
+  },
+  {
+    title: "Szablon 2: Wątki joinable ze zwracaniem wyniku ze sterty (wzorzec prog17.c)",
+    sub: "calloc() w wątku + return ptr + pthread_join(tid, &res) + free(res)",
+    category: "Joinable & Detached",
+    desc: "Kompletny wzorzec obliczeń równoległych (np. estymacja PI metodą Monte Carlo), w którym każdy wątek alokuje swój wynik na stercie i zwraca go do main() przez pthread_join().",
+    points: [
+      "NIGDY nie zwracaj z wątku adresu zmiennej lokalnej ze stosu wątku (zostanie zniszczona przy return)!",
+      "Pamięć zaalokowaną w wątku (calloc/malloc) zwalnia wątek główny po odebraniu wskaźnika w pthread_join",
+      "Używaj calloc(1, sizeof(int)) zamiast malloc(), żeby nie dodawać do niezainicjalizowanych śmieci"
+    ],
+    code: `typedef struct {
+    pthread_t tid;
+    int samples;
+    unsigned int seed;
+} mc_worker_t;
+
+void *mc_worker(void *raw_arg) {
+    mc_worker_t *arg = (mc_worker_t *)raw_arg;
+    int *hits = calloc(1, sizeof(int));
+    if (!hits) ERR("calloc");
+
+    for (int i = 0; i < arg->samples; i++) {
+        double x = (double)rand_r(&arg->seed) / RAND_MAX;
+        double y = (double)rand_r(&arg->seed) / RAND_MAX;
+        if (x * x + y * y <= 1.0)
+            (*hits)++;
+    }
+    return hits;
+}
+
+double run_monte_carlo(int n_threads, int samples_per_thread) {
+    mc_worker_t *w = malloc((size_t)n_threads * sizeof(mc_worker_t));
+    if (!w) ERR("malloc");
+
+    for (int i = 0; i < n_threads; i++) {
+        w[i].samples = samples_per_thread;
+        w[i].seed = (unsigned int)rand();
+        HANDLE_ERR(pthread_create(&w[i].tid, NULL, mc_worker, &w[i]));
+    }
+
+    long total_hits = 0;
+    for (int i = 0; i < n_threads; i++) {
+        void *raw_res = NULL;
+        HANDLE_ERR(pthread_join(w[i].tid, &raw_res));
+        total_hits += *(int *)raw_res;
+        free(raw_res);
+    }
+
+    free(w);
+    return 4.0 * (double)total_hits / ((double)n_threads * samples_per_thread);
+}`
+  },
+  {
+    title: "Szablon 3: Wątki odłączone (detached) + licznik ukończenia (wzorzec prog18.c)",
+    sub: "PTHREAD_CREATE_DETACHED + współdzielony licznik finished + pętla w main()",
+    category: "Joinable & Detached",
+    desc: "Wzorzec bez pthread_join(): wątki pracują w tle, zapisują wynik do wspólnej struktury pod muteksem i inkrementują licznik finished_count. main() czeka aż finished_count == n.",
+    points: [
+      "Na wątku DETACHED nie wolno wywoływać pthread_join() — zwróci błąd EINVAL",
+      "pthread_attr_destroy(&attr) wywołaj od razu po pętli tworzącej wątki",
+      "main() NIE może wyjść przez return zanim wszystkie wątki detached skończą, bo return z main zabija cały proces"
+    ],
+    code: `typedef struct {
+    long total_sum;
+    int finished_count;
+    pthread_mutex_t mtx;
+} det_shared_t;
+
+typedef struct {
+    int id;
+    unsigned int seed;
+    det_shared_t *shared;
+} det_worker_t;
+
+void *detached_task(void *raw_arg) {
+    det_worker_t *arg = (det_worker_t *)raw_arg;
+
+    int val = rand_r(&arg->seed) % 10 + 1;
+    struct timespec ts = { 0, (rand_r(&arg->seed) % 400 + 100) * 1000000L };
+    nanosleep(&ts, NULL);
+
+    pthread_mutex_lock(&arg->shared->mtx);
+    arg->shared->total_sum += val;
+    arg->shared->finished_count++;
+    pthread_mutex_unlock(&arg->shared->mtx);
+    return NULL;
+}
+
+void run_detached_pool(int n) {
+    det_shared_t shared = { .total_sum = 0, .finished_count = 0, .mtx = PTHREAD_MUTEX_INITIALIZER };
+    det_worker_t *w = malloc((size_t)n * sizeof(det_worker_t));
+    if (!w) ERR("malloc");
+
+    pthread_attr_t attr;
+    HANDLE_ERR(pthread_attr_init(&attr));
+    HANDLE_ERR(pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED));
+
+    for (int i = 0; i < n; i++) {
+        w[i].id = i + 1;
+        w[i].seed = (unsigned int)rand();
+        w[i].shared = &shared;
+        pthread_t tid;
+        HANDLE_ERR(pthread_create(&tid, &attr, detached_task, &w[i]));
+    }
+    HANDLE_ERR(pthread_attr_destroy(&attr));
+
+    while (1) {
+        pthread_mutex_lock(&shared.mtx);
+        int done = shared.finished_count;
+        pthread_mutex_unlock(&shared.mtx);
+        if (done == n) break;
+        struct timespec ts = { 0, 50 * 1000000L };
+        nanosleep(&ts, NULL);
+    }
+
+    printf("Suma koncowa = %ld\\n", shared.total_sum);
+    pthread_mutex_destroy(&shared.mtx);
+    free(w);
+}`
+  },
+  {
+    title: "Szablon 4: Potok 3-wątkowy z buforem cyklicznym SPSC i 30 FPS (wzorzec Video Player)",
+    sub: "Dekoder -> RingBuffer 1 -> Transformator -> RingBuffer 2 -> Ekran (clock_gettime) + SIGINT",
+    category: "Bufor Cykliczny & FPS",
+    desc: "Kompletny szkielet odtwarzacza filmów: dwa bufory cykliczne SPSC, pilnowanie stałego interwału 33.33 ms przez CLOCK_MONOTONIC oraz czyste zamykanie po SIGINT bez wycieków pamięci.",
+    points: [
+      "Wątek główny blokuje SIGINT przed pthread_create(), a następnie czeka w sigwait() i ustawia quit = 1",
+      "Wątki robocze nie są anulowane brutalnie — po ustawieniu quit = 1 wychodzą z rb_push/rb_pop i zwalniają bieżącą klatkę",
+      "Po pthread_join() main() opróżnia i zwalnia pozostałe elementy z obu buforów cyklicznych"
+    ],
+    code: `// Zakładamy dostępność Frame*, decode_frame(), transform_frame(), display_frame(), free_frame()
+typedef struct {
+    ring_buffer_t q_dec_to_tr;
+    ring_buffer_t q_tr_to_disp;
+    int quit;
+    pthread_mutex_t quit_mtx;
+} player_ctx_t;
+
+void *decoder_thread(void *raw_arg) {
+    player_ctx_t *ctx = (player_ctx_t *)raw_arg;
+    while (!check_quit_flag(&ctx->quit, &ctx->quit_mtx)) {
+        void *frame = decode_frame();
+        if (!frame) break;
+        if (!rb_push(&ctx->q_dec_to_tr, frame)) {
+            free_frame(frame); // Przerwano podczas push -> zwalniamy klatkę!
+            break;
+        }
+    }
+    return NULL;
+}
+
+void *transform_thread(void *raw_arg) {
+    player_ctx_t *ctx = (player_ctx_t *)raw_arg;
+    void *frame = NULL;
+    while (rb_pop(&ctx->q_dec_to_tr, &frame)) {
+        transform_frame(frame);
+        if (!rb_push(&ctx->q_tr_to_disp, frame)) {
+            free_frame(frame);
+            break;
+        }
+    }
+    return NULL;
+}
+
+void *display_thread(void *raw_arg) {
+    player_ctx_t *ctx = (player_ctx_t *)raw_arg;
+    struct timespec last_ts;
+    clock_gettime(CLOCK_MONOTONIC, &last_ts);
+
+    void *frame = NULL;
+    while (rb_pop(&ctx->q_tr_to_disp, &frame)) {
+        pace_fps_sleep(&last_ts, 33333333L); // Max 30 FPS
+        display_frame(frame);
+        free_frame(frame);
+    }
+    return NULL;
+}`
+  },
+  {
+    title: "Szablon 5: Wątek sygnałowy obsługujący wiele sygnałów (SIGINT, SIGALRM, SIGUSR1, SIGUSR2)",
+    sub: "wzorzec Bitronka / prog19.c — alarm(1), przetasowanie całej tablicy i anulowanie losowego wątku",
+    category: "Sygnały & Anulowanie",
+    desc: "Pełna obsługa wielu sygnałów w jednym wątku przez sigwait(): cykliczny alarm co 1 s do wypisania stanu, SIGUSR1 do przetasowania całej tablicy pod muteksami, SIGUSR2 do anulowania losowego wątku i SIGINT do wyjścia.",
+    points: [
+      "alarm(1) dostarcza SIGALRM do procesu — ponieważ SIGALRM jest zablokowany w masce, odbiera go dokładnie sigwait()",
+      "Przy SIGALRM i SIGUSR1 blokujesz WSZYSTKIE muteksy tablicy w kolejności 0..N-1 przed odczytem/tasowaniem",
+      "Pamiętaj: jeśli pracownik śpi wewnątrz sekcji krytycznej (np. 50 ms przy zamianie), musi mieć pthread_cleanup_push na swoje muteksy przed SIGUSR2!"
+    ],
+    code: `typedef struct {
+    int *shelves;
+    pthread_mutex_t *shelf_mtx;
+    int n;
+    int m;
+    pthread_t *worker_tids;
+    bool *worker_alive;
+    int quit;
+    pthread_mutex_t state_mtx;
+    sigset_t *mask;
+    unsigned int seed;
+} store_ctx_t;
+
+void *store_signal_thread(void *raw_arg) {
+    store_ctx_t *ctx = (store_ctx_t *)raw_arg;
+    int signo;
+    alarm(1); // Pierwszy alarm za 1 s
+
+    while (1) {
+        HANDLE_ERR(sigwait(ctx->mask, &signo));
+
+        if (signo == SIGINT) {
+            pthread_mutex_lock(&ctx->state_mtx);
+            ctx->quit = 1;
+            pthread_mutex_unlock(&ctx->state_mtx);
+            break;
+        } else if (signo == SIGALRM) {
+            lock_all_mutexes(ctx->shelf_mtx, ctx->n);
+            printf("[Polki]: ");
+            for (int i = 0; i < ctx->n; i++) printf("%d ", ctx->shelves[i]);
+            printf("\\n");
+            unlock_all_mutexes(ctx->shelf_mtx, ctx->n);
+            alarm(1); // Ustaw kolejny alarm za 1 s
+        } else if (signo == SIGUSR1) {
+            lock_all_mutexes(ctx->shelf_mtx, ctx->n);
+            shuffle_array_r(ctx->shelves, ctx->n, &ctx->seed);
+            unlock_all_mutexes(ctx->shelf_mtx, ctx->n);
+            printf("[SIGUSR1] Przetasowano polki!\\n");
+        } else if (signo == SIGUSR2) {
+            int left = cancel_random_active_worker(ctx->worker_tids, ctx->worker_alive, ctx->m, &ctx->seed);
+            printf("[SIGUSR2] Anulowano pracownika. Pozostalo: %d\\n", left);
+            if (left == 0) {
+                pthread_mutex_lock(&ctx->state_mtx);
+                ctx->quit = 1;
+                pthread_mutex_unlock(&ctx->state_mtx);
+                break;
+            }
+        }
+    }
+    return NULL;
+}`
+  },
+  {
+    title: "Szablon 6: Anulowanie wątków + cleanup handlers (wzorzec prog20.c / Wyścig psów)",
+    sub: "pthread_cancel() po SIGINT + pthread_cleanup_push/pop + PTHREAD_CANCELED",
+    category: "Sygnały & Anulowanie",
+    desc: "Wzorzec gdy na SIGINT główny wątek ma natychmiast anulować wszystkie wątki robocze, a każdy wątek musi bezpiecznie odblokować swoje muteksy lub zdjąć się z tablicy przed wyjściem.",
+    points: [
+      "Wątek anulowany ginie dopiero w punkcie anulowania (sleep, nanosleep, sigwait, pthread_testcancel)",
+      "Przed wejściem w punkt anulowania rejestrujesz pthread_cleanup_push(handler, arg)",
+      "Gdy wątek wychodzi z pętli normalnie przez break, wywołujesz pthread_cleanup_pop(0) (lub (1) jeśli cleanup ma się wykonać zawsze)"
+    ],
+    code: `typedef struct {
+    int active_dogs;
+    pthread_mutex_t mtx;
+} race_ctrl_t;
+
+void cleanup_dog(void *raw_arg) {
+    race_ctrl_t *rc = (race_ctrl_t *)raw_arg;
+    pthread_mutex_lock(&rc->mtx);
+    rc->active_dogs--;
+    pthread_mutex_unlock(&rc->mtx);
+}
+
+void *dog_thread(void *raw_arg) {
+    race_ctrl_t *rc = (race_ctrl_t *)raw_arg;
+
+    pthread_mutex_lock(&rc->mtx);
+    rc->active_dogs++;
+    pthread_mutex_unlock(&rc->mtx);
+
+    pthread_cleanup_push(cleanup_dog, rc);
+    for (int step = 0; step < 5; step++) {
+        sleep(1); // Punkt anulowania!
+    }
+    pthread_cleanup_pop(1); // 1 = zdejmij i wykonaj cleanup_dog również przy normalnym końcu
+    return NULL;
+}
+
+void run_cancelable_race(int m) {
+    sigset_t mask;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGINT);
+    HANDLE_ERR(pthread_sigmask(SIG_BLOCK, &mask, NULL));
+
+    race_ctrl_t rc = { .active_dogs = 0, .mtx = PTHREAD_MUTEX_INITIALIZER };
+    pthread_t *tids = malloc((size_t)m * sizeof(pthread_t));
+    if (!tids) ERR("malloc");
+
+    for (int i = 0; i < m; i++)
+        HANDLE_ERR(pthread_create(&tids[i], NULL, dog_thread, &rc));
+
+    int signo;
+    HANDLE_ERR(sigwait(&mask, &signo));
+
+    for (int i = 0; i < m; i++)
+        pthread_cancel(tids[i]);
+
+    for (int i = 0; i < m; i++) {
+        void *res = NULL;
+        HANDLE_ERR(pthread_join(tids[i], &res));
+        if (res == PTHREAD_CANCELED)
+            printf("Watek %d zostal anulowany\\n", i);
+    }
+
+    printf("Aktywnych po sprzataniu: %d (powinno byc 0)\\n", rc.active_dogs);
+    pthread_mutex_destroy(&rc.mtx);
+    free(tids);
+}`
+  }
+];
+
+// 3. PEŁNA DOKUMENTACJA FUNKCJI I FLAG Z PEŁNYMI PRZYKŁADAMI UŻYCIA (9 kart)
+const FUNCTIONS = [
+  {
+    title: "pthread_create() & pthread_join()",
+    sub: "#include <pthread.h> | kompilacja z -pthread",
+    category: "Zarządzanie wątkami",
+    sig: "int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start_routine)(void *), void *arg);\nint pthread_join(pthread_t thread, void **retval);",
+    desc: "pthread_create uruchamia nowy wątek wykonujący funkcję start_routine(arg). pthread_join usypia wątek wywołujący do momentu zakończenia wskazanego wątku i odbiera jego wartość zwrotną.",
+    returns: "0 w przypadku sukcesu; w przypadku błędu zwraca bezpośrednio dodatni kod błędu (np. EAGAIN, EINVAL, ESRCH) — NIE ustawia errno!",
+    pitfalls: "1) Nigdy nie przekazuj do pthread_create adresu zmiennej iteracyjnej &i z pętli for (wyścig danych — wszystkie wątki zobaczą tę samą wartość!). Przekazuj &workers[i].\n2) Każdy wątek joinable MUSI zostać złączony przez pthread_join, inaczej wycieka pamięć (wątek zombie).",
+    flags: [
+      ["attr = NULL", "Domyślne atrybuty wątku (wątek joinable — wymaga późniejszego pthread_join)."],
+      ["retval = NULL", "Ignoruje wartość zwróconą przez return w wątku (nadal zwalnia jego zasoby)."],
+      ["*retval == PTHREAD_CANCELED", "Wartość wpisana do retval, jeśli wątek zakończył się przez pthread_cancel()."],
+      ["pthread_self()", "Zwraca identyfikator pthread_t bieżącego wątku."]
+    ],
+    code: `typedef struct {
+    pthread_t tid;
+    int id;
+    unsigned int seed;
+} task_arg_t;
+
+void *compute_square(void *raw_arg) {
+    task_arg_t *arg = (task_arg_t *)raw_arg;
+    int *result = malloc(sizeof(int));
+    if (!result) ERR("malloc");
+
+    int x = rand_r(&arg->seed) % 20 + 1;
+    *result = x * x;
+    printf("Watek %d: %d^2 = %d\\n", arg->id, x, *result);
+    return result; // Zwracamy wskaźnik ze sterty
+}
+
+int main(void) {
+    srand((unsigned int)time(NULL));
+    task_arg_t workers[3];
+
+    for (int i = 0; i < 3; i++) {
+        workers[i].id = i + 1;
+        workers[i].seed = (unsigned int)rand();
+        HANDLE_ERR(pthread_create(&workers[i].tid, NULL, compute_square, &workers[i]));
+    }
+
+    int total = 0;
+    for (int i = 0; i < 3; i++) {
+        void *retval = NULL;
+        HANDLE_ERR(pthread_join(workers[i].tid, &retval));
+        if (retval != PTHREAD_CANCELED && retval != NULL) {
+            total += *(int *)retval;
+            free(retval); // Zwalniamy pamięć zaalokowaną przez wątek
+        }
+    }
+    printf("Suma kwadratow = %d\\n", total);
+    return 0;
+}`
+  },
+  {
+    title: "pthread_attr_init(), pthread_attr_setdetachstate() & pthread_detach()",
+    sub: "#include <pthread.h>",
+    category: "Zarządzanie wątkami",
+    sig: "int pthread_attr_init(pthread_attr_t *attr);\nint pthread_attr_setdetachstate(pthread_attr_t *attr, int detachstate);\nint pthread_attr_destroy(pthread_attr_t *attr);\nint pthread_detach(pthread_t thread);",
+    desc: "Pozwala tworzyć wątki odłączone (detached), których zasoby są zwalniane przez system automatycznie w chwili zakończenia funkcji wątku bez wywoływania pthread_join().",
+    returns: "0 przy sukcesie, dodatni kod błędu przy niepowodzeniu.",
+    pitfalls: "1) Wywołanie pthread_join() na wątku detached kończy się błędem EINVAL.\n2) Wyjście z funkcji main() przez return lub exit() natychmiast zabija wszystkie działające wątki detached (użyj pthread_exit(NULL) w main, jeśli chcesz poczekać na wątki detached bez licznika).",
+    flags: [
+      ["PTHREAD_CREATE_JOINABLE", "Domyślny stan: wątek czeka na pthread_join()."],
+      ["PTHREAD_CREATE_DETACHED", "Wątek odłączony: system sam sprząta zasoby po jego zakończeniu."],
+      ["pthread_detach(pthread_self())", "Alternatywa: wątek odłącza sam siebie na początku swojej funkcji."]
+    ],
+    code: `typedef struct {
+    int done_count;
+    pthread_mutex_t mtx;
+} bg_shared_t;
+
+typedef struct {
+    int id;
+    bg_shared_t *shared;
+} bg_job_t;
+
+void *background_logger(void *raw_arg) {
+    bg_job_t *job = (bg_job_t *)raw_arg;
+    struct timespec ts = { 0, 200 * 1000000L };
+    nanosleep(&ts, NULL);
+
+    printf("Zadanie w tle #%d zakonczone.\\n", job->id);
+    pthread_mutex_lock(&job->shared->mtx);
+    job->shared->done_count++;
+    pthread_mutex_unlock(&job->shared->mtx);
+    return NULL;
+}
+
+void spawn_detached_workers(int count) {
+    bg_shared_t shared = { .done_count = 0, .mtx = PTHREAD_MUTEX_INITIALIZER };
+    pthread_attr_t attr;
+    HANDLE_ERR(pthread_attr_init(&attr));
+    HANDLE_ERR(pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED));
+
+    bg_job_t *jobs = calloc((size_t)count, sizeof(bg_job_t));
+    if (!jobs) ERR("calloc");
+
+    for (int i = 0; i < count; i++) {
+        jobs[i].id = i + 1;
+        jobs[i].shared = &shared;
+        pthread_t tid;
+        HANDLE_ERR(pthread_create(&tid, &attr, background_logger, &jobs[i]));
+    }
+    HANDLE_ERR(pthread_attr_destroy(&attr));
+    // Czekamy przez licznik shared.done_count (lub wywołujemy pthread_exit(NULL) w main)
+}`
+  },
+  {
+    title: "pthread_mutex_init(), lock(), unlock() & destroy()",
+    sub: "#include <pthread.h>",
+    category: "Synchronizacja",
+    sig: "int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr);\nint pthread_mutex_lock(pthread_mutex_t *mutex);\nint pthread_mutex_trylock(pthread_mutex_t *mutex);\nint pthread_mutex_unlock(pthread_mutex_t *mutex);\nint pthread_mutex_destroy(pthread_mutex_t *mutex);",
+    desc: "Zapewnia wzajemne wykluczanie (mutual exclusion) w dostępie do współdzielonych danych. Tylko jeden wątek w danym momencie może posiadać zablokowany mutex.",
+    returns: "0 przy sukcesie; trylock zwraca EBUSY jeśli mutex jest już zajęty przez inny wątek.",
+    pitfalls: "1) NIGDY nie kopiuj zmiennej pthread_mutex_t przez wartość (zawsze przekazuj wskaźnik pthread_mutex_t*).\n2) Nie rób sleep()/nanosleep() ani długiego I/O wewnątrz sekcji krytycznej.\n3) Nie niszcz muteksu, który jest nadal zablokowany lub używany przez inny wątek (EBUSY).",
+    flags: [
+      ["PTHREAD_MUTEX_INITIALIZER", "Statyczna inicjalizacja pojedynczego muteksu (np. w strukturze shared_t)."],
+      ["pthread_mutex_init(&mtx[i], NULL)", "Dynamiczna inicjalizacja wymagana dla tablicy muteksów alokowanej przez malloc/VLA."],
+      ["pthread_mutex_trylock(&mtx)", "Nieblokująca próba zajęcia muteksu — zwraca 0 jeśli się udało, EBUSY jeśli zajęty."]
+    ],
+    code: `// Pełny cykl życia pojedynczego muteksu oraz tablicy muteksów:
+void mutex_lifecycle_example(int n) {
+    // 1. Pojedynczy mutex (inicjalizacja statyczna)
+    pthread_mutex_t global_lock = PTHREAD_MUTEX_INITIALIZER;
+
+    // 2. Dynamiczna tablica N muteksów (np. po 1 na element tablicy)
+    pthread_mutex_t *cell_locks = malloc((size_t)n * sizeof(pthread_mutex_t));
+    if (!cell_locks) ERR("malloc");
+    for (int i = 0; i < n; i++) {
+        HANDLE_ERR(pthread_mutex_init(&cell_locks[i], NULL));
+    }
+
+    // 3. Użycie w sekcji krytycznej (zawsze jak najkrócej!)
+    pthread_mutex_lock(&global_lock);
+    // ... modyfikacja współdzielonej zmiennej ...
+    pthread_mutex_unlock(&global_lock);
+
+    // 4. Sprzątanie po zakończeniu wszystkich wątków (pthread_join)
+    for (int i = 0; i < n; i++) {
+        HANDLE_ERR(pthread_mutex_destroy(&cell_locks[i]));
+    }
+    HANDLE_ERR(pthread_mutex_destroy(&global_lock));
+    free(cell_locks);
+}`
+  },
+  {
+    title: "pthread_sigmask(), sigemptyset(), sigaddset() & sigwait()",
+    sub: "#include <signal.h>",
+    category: "Sygnały",
+    sig: "int pthread_sigmask(int how, const sigset_t *set, sigset_t *oldset);\nint sigwait(const sigset_t *set, int *sig);",
+    desc: "Standardowy mechanizm obsługi sygnałów w programach wielowątkowych. Sygnały są blokowane we wszystkich wątkach, a jeden dedykowany wątek odbiera je synchronicznie przez sigwait().",
+    returns: "0 w przypadku sukcesu, dodatni kod błędu przy niepowodzeniu.",
+    pitfalls: "1) W programach wielowątkowych NIE używaj sigaction() ani sigprocmask().\n2) Jeśli zablokujesz sygnał dopiero PO pthread_create(), wątki utworzone wcześniej nie odziedziczą maski i mogą zginąć!\n3) sigwait() jest punktem anulowania.",
+    flags: [
+      ["SIG_BLOCK", "Dodaje sygnały ze zbioru 'set' do aktualnej maski blokowanych sygnałów wątku."],
+      ["SIG_UNBLOCK", "Odblokowuje sygnały ze zbioru 'set'."],
+      ["SIG_SETMASK", "Nadpisuje całą maskę wątku zbiorem 'set'."],
+      ["SIGINT / SIGQUIT / SIGALRM / SIGUSR1", "Najczęstsze sygnały sterujące na laboratoriach SOP."]
+    ],
+    code: `typedef struct {
+    sigset_t *mask;
+    int quit;
+    pthread_mutex_t mtx;
+} sig_ctx_t;
+
+void *sig_listener(void *raw_arg) {
+    sig_ctx_t *ctx = (sig_ctx_t *)raw_arg;
+    int signo;
+    while (1) {
+        HANDLE_ERR(sigwait(ctx->mask, &signo));
+        if (signo == SIGUSR1) {
+            printf("[SIGUSR1] Odebrano sygnal uzytkownika!\\n");
+        } else if (signo == SIGINT) {
+            pthread_mutex_lock(&ctx->mtx);
+            ctx->quit = 1;
+            pthread_mutex_unlock(&ctx->mtx);
+            break;
+        }
+    }
+    return NULL;
+}
+
+int main(void) {
+    sigset_t mask;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGINT);
+    sigaddset(&mask, SIGUSR1);
+    HANDLE_ERR(pthread_sigmask(SIG_BLOCK, &mask, NULL)); // PRZED pthread_create!
+
+    sig_ctx_t ctx = { .mask = &mask, .quit = 0, .mtx = PTHREAD_MUTEX_INITIALIZER };
+    pthread_t sig_tid;
+    HANDLE_ERR(pthread_create(&sig_tid, NULL, sig_listener, &ctx));
+
+    // ... główna pętla programu sprawdzająca ctx.quit ...
+    HANDLE_ERR(pthread_join(sig_tid, NULL));
+    HANDLE_ERR(pthread_mutex_destroy(&ctx.mtx));
+    return 0;
+}`
+  },
+  {
+    title: "pthread_cancel(), pthread_setcancelstate() & pthread_testcancel()",
+    sub: "#include <pthread.h>",
+    category: "Anulowanie",
+    sig: "int pthread_cancel(pthread_t thread);\nint pthread_setcancelstate(int state, int *oldstate);\nvoid pthread_testcancel(void);",
+    desc: "Wysyła żądanie zakończenia do innego wątku. W domyślnym trybie deferred wątek przerywa wykonanie dopiero po osiągnięciu najbliższego punktu anulowania.",
+    returns: "0 przy sukcesie (ESRCH jeśli wątek o podanym tid już nie istnieje).",
+    pitfalls: "1) pthread_mutex_lock() NIE jest punktem anulowania!\n2) Nie owijaj pthread_cancel() w makro robiące exit() przy ESRCH — wątek mógł zdążyć zakończyć się ułamek sekundy wcześniej.",
+    flags: [
+      ["PTHREAD_CANCEL_ENABLE", "Domyślny stan: wątek przyjmuje żądania anulowania."],
+      ["PTHREAD_CANCEL_DISABLE", "Wstrzymuje anulowanie na czas krytycznej operacji (żądanie czeka w kolejce)."],
+      ["pthread_testcancel()", "Jawny punkt anulowania — sprawdza, czy przyszło żądanie cancel i przerywa wątek."],
+      ["Punkty anulowania POSIX", "sleep(), nanosleep(), usleep(), sigwait(), read(), write(), printf(), pthread_join()."]
+    ],
+    code: `void *cpu_bound_worker(void *raw_arg) {
+    (void)raw_arg;
+    long iter = 0;
+    while (1) {
+        // Czyste obliczenia nie mają punktów anulowania — dodajemy go jawnie:
+        pthread_testcancel();
+
+        int oldstate;
+        pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &oldstate);
+        iter++; // Sekcja nieprzerywalna
+        pthread_setcancelstate(oldstate, NULL);
+    }
+    return NULL;
+}
+
+void cancel_demo(void) {
+    pthread_t tid;
+    HANDLE_ERR(pthread_create(&tid, NULL, cpu_bound_worker, NULL));
+    sleep(1);
+
+    pthread_cancel(tid); // Bez HANDLE_ERR (ignorujemy ewentualny ESRCH)
+    void *res = NULL;
+    HANDLE_ERR(pthread_join(tid, &res));
+    if (res == PTHREAD_CANCELED) {
+        printf("Watek zostal poprawnie anulowany.\\n");
+    }
+}`
+  },
+  {
+    title: "pthread_cleanup_push() & pthread_cleanup_pop()",
+    sub: "#include <pthread.h>",
+    category: "Anulowanie",
+    sig: "void pthread_cleanup_push(void (*routine)(void *), void *arg);\nvoid pthread_cleanup_pop(int execute);",
+    desc: "Zarządza stosem procedur czyszczących (cleanup handlers) wątku. Zarejestrowana funkcja routine(arg) wykona się automatycznie, jeśli wątek zostanie anulowany lub wywoła pthread_exit().",
+    returns: "Brak wartości zwrotnej (makra preprocesora).",
+    pitfalls: "1) KRYTYCZNE: push i pop są makrami rozwijającymi się w nawiasy klamrowe '{' i '}'! Muszą znajdować się w tej samej funkcji i na tym samym poziomie zagnieżdżenia bloków.\n2) Nie używaj return pomiędzy push a pop — zawsze wyjdź najpierw przez pop.",
+    flags: [
+      ["pthread_cleanup_pop(1)", "Zdejmuje funkcję ze stosu I natychmiast ją wywołuje (idealne do zwalniania muteksów i liczników)."],
+      ["pthread_cleanup_pop(0)", "Tylko zdejmuje funkcję ze stosu bez jej wywoływania (wykona się wyłącznie w razie anulowania)."]
+    ],
+    code: `typedef struct {
+    int items_in_use;
+    pthread_mutex_t mtx;
+} pool_t;
+
+void release_resource(void *raw_arg) {
+    pool_t *p = (pool_t *)raw_arg;
+    pthread_mutex_lock(&p->mtx);
+    p->items_in_use--;
+    pthread_mutex_unlock(&p->mtx);
+}
+
+void *worker_with_cleanup(void *raw_arg) {
+    pool_t *p = (pool_t *)raw_arg;
+
+    pthread_mutex_lock(&p->mtx);
+    p->items_in_use++;
+    pthread_mutex_unlock(&p->mtx);
+
+    // Rejestrujemy handler przed punktem anulowania (sleep)
+    pthread_cleanup_push(release_resource, p);
+    sleep(2); // Jeśli tu trafi pthread_cancel(), wykona się release_resource(p)
+    pthread_cleanup_pop(1); // Jeśli dotrwa bez anulowania, pop(1) również wykona release_resource(p)
+
+    return NULL;
+}`
+  },
+  {
+    title: "rand_r() & nanosleep()",
+    sub: "#include <stdlib.h> / #include <time.h>",
+    category: "Narzędzia wielowątkowe",
+    sig: "int rand_r(unsigned int *seedp);\nint nanosleep(const struct timespec *req, struct timespec *rem);",
+    desc: "Wątkowo bezpieczne odpowiedniki rand() i usleep(). rand_r przechowuje cały stan generatora w prywatnej zmiennej *seedp wątku, dzięki czemu nie ma wyścigu danych na globalnym stanie.",
+    returns: "rand_r zwraca liczbę pseudolosową z zakresu [0, RAND_MAX]. nanosleep zwraca 0 (lub -1 i EINTR przy przerwaniu sygnałem).",
+    pitfalls: "1) Zwykłe rand() nie jest thread-safe (TS-Unsafe) — jego użycie w 2 wątkach naraz powoduje wyścig danych.\n2) Ziarno seed każdego wątku inicjuj w main() przez rand(), nigdy samym time(NULL) (bo wszystkie wątki dostaną identyczne ziarno).",
+    flags: [
+      ["rand_r(&seed) % (max - min + 1) + min", "Wzór na losowanie z domkniętego przedziału [min, max]."],
+      ["ts.tv_sec / ts.tv_nsec", "Pola struct timespec: sekundy oraz nanosekundy (0 .. 999 999 999; 1 ms = 1 000 000 ns)."]
+    ],
+    code: `typedef struct {
+    pthread_t tid;
+    int id;
+    unsigned int seed;
+} sleeper_t;
+
+void *random_sleeper(void *raw_arg) {
+    sleeper_t *arg = (sleeper_t *)raw_arg;
+
+    // Losowanie czasu z przedziału [200, 1520] ms
+    int wait_ms = rand_r(&arg->seed) % (1520 - 200 + 1) + 200;
+    struct timespec ts = {
+        .tv_sec = wait_ms / 1000,
+        .tv_nsec = (long)(wait_ms % 1000) * 1000000L
+    };
+
+    nanosleep(&ts, NULL);
+    printf("Watek %d spal %d ms\\n", arg->id, wait_ms);
+    return NULL;
+}
+
+// W main():
+// srand((unsigned int)time(NULL));
+// workers[i].seed = (unsigned int)rand();`
+  },
+  {
+    title: "clock_gettime(CLOCK_MONOTONIC, ...) — pomiar czasu i stały FPS",
+    sub: "#include <time.h>",
+    category: "Narzędzia wielowątkowe",
+    sig: "int clock_gettime(clockid_t clk_id, struct timespec *tp);",
+    desc: "Odczytuje precyzyjny czas systemowy z dokładnością do nanosekund. Zegar CLOCK_MONOTONIC rośnie jednostajnie i jest odporny na ręczne lub sieciowe (NTP) przestawienia zegara systemowego.",
+    returns: "0 przy sukcesie, -1 przy błędzie (ustawia errno).",
+    pitfalls: "1) Nie używaj CLOCK_REALTIME do mierzenia interwałów ani FPS (może cofnąć się w czasie!).\n2) Przy odejmowaniu dwóch struct timespec zawsze licz różnicę w nanosekundach jako (t2.tv_sec - t1.tv_sec) * 1000000000L + (t2.tv_nsec - t1.tv_nsec).",
+    flags: [
+      ["CLOCK_MONOTONIC", "Zegar monotoniczny (od startu systemu) — jedyny właściwy do pomiaru interwałów i 30 FPS."],
+      ["33333333L", "Okres jednej klatki dla 30 FPS w nanosekundach (10^9 / 30 = 33.333 ms)."]
+    ],
+    code: `void render_at_30_fps(int frames_to_render) {
+    const long FRAME_NS = 33333333L; // 30 FPS
+    struct timespec last_frame;
+    if (clock_gettime(CLOCK_MONOTONIC, &last_frame) == -1) ERR("clock_gettime");
+
+    for (int f = 0; f < frames_to_render; f++) {
+        // ... tu wykonuje się np. display_frame(frame) ...
+
+        struct timespec now;
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        long elapsed = (now.tv_sec - last_frame.tv_sec) * 1000000000L
+                     + (now.tv_nsec - last_frame.tv_nsec);
+
+        if (elapsed < FRAME_NS) {
+            long sleep_ns = FRAME_NS - elapsed;
+            struct timespec req = { sleep_ns / 1000000000L, sleep_ns % 1000000000L };
+            nanosleep(&req, NULL);
+            clock_gettime(CLOCK_MONOTONIC, &last_frame);
+        } else {
+            last_frame = now;
+        }
+    }
+}`
+  },
+  {
+    title: "Flagi kompilacji & ThreadSanitizer (-fsanitize=thread)",
+    sub: "Narzędzia diagnostyczne GCC / Clang na laboratoriach SOP",
+    category: "Narzędzia wielowątkowe",
+    sig: "gcc -std=c17 -Wall -Wextra -pedantic -pthread -g -fsanitize=thread prog.c -o prog",
+    desc: "ThreadSanitizer (TSan) instrumentuje kod podczas kompilacji i w trakcie uruchomienia wykrywa niemal każdy wyścig danych (data race) oraz zakleszczenia muteksów.",
+    returns: "Raport na stderr z dokładnym numerem linii i stosem wywołań obu kolidujących wątków.",
+    pitfalls: "Nie łącz -fsanitize=thread z -fsanitize=address w jednym poleceniu kompilacji (są wzajemnie wykluczające — używaj osobno do testów wyścigów i wycieków pamięci).",
+    flags: [
+      ["-pthread", "Obowiązkowa flaga zarówno przy kompilacji, jak i linkowaniu (ustawia makra wielowątkowe i linkuje libpthread)."],
+      ["-fsanitize=thread", "Wykrywa równoczesny odczyt/zapis tej samej pamięci bez synchronizacji (data race)."],
+      ["-fsanitize=address,undefined", "Wykrywa wycieki pamięci (np. brak free po pthread_join) oraz wyjścia poza tablicę."]
+    ],
+    code: `# Krok 1: Kompilacja i uruchomienie z ThreadSanitizer (wykrywa wyścigi danych i deadlocki)
+gcc -std=c17 -Wall -Wextra -pthread -g -fsanitize=thread main.c -o main
+./main 25 5
+
+# Krok 2: Kompilacja i uruchomienie z AddressSanitizer (wykrywa wycieki pamięci po SIGINT)
+gcc -std=c17 -Wall -Wextra -pthread -g -fsanitize=address,undefined main.c -o main
+./main 25 5`
+  }
+];
+
+const grid = document.getElementById("cards-grid");
+const searchInput = document.getElementById("search");
+const filtersContainer = document.getElementById("filters");
+const countBadge = document.getElementById("count-badge");
+const tabBtns = document.querySelectorAll(".tab-btn");
+
+let activeTab = "pillars";
+let activeCategory = "Wszystkie";
+
+function getDataset() {
+  if (activeTab === "pillars") return PILLARS;
+  if (activeTab === "blocks") return BLOCKS;
+  if (activeTab === "templates") return TEMPLATES;
+  return FUNCTIONS;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function renderFilters() {
+  const data = getDataset();
+  const cats = ["Wszystkie", ...new Set(data.map(item => item.category))];
+  if (!cats.includes(activeCategory)) activeCategory = "Wszystkie";
+
+  filtersContainer.innerHTML = cats.map(cat => `
+    <button class="filter-btn ${cat === activeCategory ? "active" : ""}" data-cat="${cat}">${cat}</button>
+  `).join("");
+
+  filtersContainer.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeCategory = btn.dataset.cat;
+      renderFilters();
+      renderCards();
+    });
+  });
+}
+
+function renderCards() {
+  const data = getDataset();
+  const q = searchInput.value.trim().toLowerCase();
+
+  grid.className = (activeTab === "pillars" || activeTab === "templates") ? "grid wide-view" : "grid";
+
+  const filtered = data.filter(item => {
+    const matchCat = activeCategory === "Wszystkie" || item.category === activeCategory;
+    const text = JSON.stringify(item).toLowerCase();
+    return matchCat && (!q || text.includes(q));
+  });
+
+  const label = activeTab === "pillars" ? "filarów" : (activeTab === "blocks" ? "elementów" : (activeTab === "templates" ? "szablonów" : "funkcji"));
+  countBadge.textContent = `${filtered.length} / ${data.length} ${label}`;
+
+  if (activeTab === "pillars") {
+    grid.innerHTML = filtered.map((p, idx) => `
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${escapeHtml(p.title)}</div>
+            <div class="card-sub">${escapeHtml(p.sub)}</div>
+          </div>
+          <span class="cat-tag pillar">${escapeHtml(p.category)}</span>
+        </div>
+        <div class="card-body">
+          <div class="pillar-sections">
+            <div class="pillar-col">
+              <div class="step-box">
+                <div class="step-label create">1. Tworzenie i inicjalizacja</div>
+                <div class="code-wrap">
+                  <button class="copy-btn" data-type="create" data-idx="${idx}">Kopiuj tworzenie</button>
+                  <pre><code>${escapeHtml(p.createCode)}</code></pre>
+                </div>
+              </div>
+              <div class="step-box">
+                <div class="step-label explain">2. Wytłumaczenie i kluczowe zasady</div>
+                <ul class="explain-list">
+                  ${p.explainPoints.map(pt => `<li>${pt}</li>`).join("")}
+                </ul>
+              </div>
+            </div>
+            <div class="pillar-col">
+              <div class="step-box" style="height:100%">
+                <div class="step-label usage">3. Pełne użycie w praktyce</div>
+                <div class="code-wrap" style="margin-top:0; flex:1; display:flex; flex-direction:column;">
+                  <button class="copy-btn" data-type="usage" data-idx="${idx}">Kopiuj użycie</button>
+                  <pre style="flex:1"><code>${escapeHtml(p.usageCode)}</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    `).join("");
+  } else if (activeTab === "blocks") {
+    grid.innerHTML = filtered.map((b, idx) => `
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${escapeHtml(b.title)}</div>
+            <div class="card-sub">${escapeHtml(b.sub)}</div>
+          </div>
+          <span class="cat-tag">${escapeHtml(b.category)}</span>
+        </div>
+        <div class="card-body">
+          <p class="desc">${escapeHtml(b.desc)}</p>
+          <div class="io-hint">${escapeHtml(b.io)}</div>
+          <div class="code-wrap">
+            <button class="copy-btn" data-idx="${idx}">Kopiuj kod</button>
+            <pre><code>${escapeHtml(b.code)}</code></pre>
+          </div>
+        </div>
+      </article>
+    `).join("");
+  } else if (activeTab === "templates") {
+    grid.innerHTML = filtered.map((t, idx) => `
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${escapeHtml(t.title)}</div>
+            <div class="card-sub">${escapeHtml(t.sub)}</div>
+          </div>
+          <span class="cat-tag tpl">${escapeHtml(t.category)}</span>
+        </div>
+        <div class="card-body">
+          <p class="desc">${escapeHtml(t.desc)}</p>
+          <ul class="checklist">
+            ${t.points.map(p => `<li>${escapeHtml(p)}</li>`).join("")}
+          </ul>
+          <div class="code-wrap">
+            <button class="copy-btn" data-idx="${idx}">Kopiuj szablon</button>
+            <pre><code>${escapeHtml(t.code)}</code></pre>
+          </div>
+        </div>
+      </article>
+    `).join("");
+  } else {
+    grid.innerHTML = filtered.map((c, idx) => `
+      <article class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${escapeHtml(c.title)}</div>
+            <div class="card-sub">${escapeHtml(c.sub)}</div>
+          </div>
+          <span class="cat-tag ref">${escapeHtml(c.category)}</span>
+        </div>
+        <div class="card-body">
+          <div class="sig">${escapeHtml(c.sig).replace(/\n/g, "<br>")}</div>
+          <p class="desc">${escapeHtml(c.desc)}</p>
+          <div class="meta-box">
+            <div><strong>Zwraca:</strong> ${escapeHtml(c.returns)}</div>
+            <div class="warn"><strong>Pułapki:</strong> ${escapeHtml(c.pitfalls)}</div>
+          </div>
+          <table class="flags-table">
+            <thead><tr><th style="width:36%">Flaga / Wzorzec</th><th>Znaczenie i kiedy używać</th></tr></thead>
+            <tbody>
+              ${c.flags.map(f => `<tr><td><code>${escapeHtml(f[0])}</code></td><td>${escapeHtml(f[1])}</td></tr>`).join("")}
+            </tbody>
+          </table>
+          <div class="code-wrap">
+            <button class="copy-btn" data-idx="${idx}">Kopiuj pełny przykład</button>
+            <pre><code>${escapeHtml(c.code)}</code></pre>
+          </div>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  grid.querySelectorAll(".copy-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const item = filtered[btn.dataset.idx];
+      let code = item.code;
+      if (activeTab === "pillars") {
+        code = btn.dataset.type === "create" ? item.createCode : item.usageCode;
+      }
+      navigator.clipboard.writeText(code);
+      const prev = btn.textContent;
+      btn.textContent = "Skopiowano!";
+      setTimeout(() => (btn.textContent = prev), 1200);
+    });
+  });
+}
+
+tabBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    tabBtns.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeTab = btn.dataset.tab;
+    activeCategory = "Wszystkie";
+    renderFilters();
+    renderCards();
+  });
+});
+
+searchInput.addEventListener("input", renderCards);
+window.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement !== searchInput) {
+    e.preventDefault();
+    searchInput.focus();
+  }
+});
+
+renderFilters();
+renderCards();
+</script>
+</body>
+</html>
